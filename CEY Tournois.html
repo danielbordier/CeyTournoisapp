@@ -1730,17 +1730,12 @@ function calculerStatsTousMatchs() {
   for (let i = 0; i < tournoi.joueurs.length; i++) {
     statsParJoueur[i] = { joues: 0, victoires: 0, marques: 0 };
   }
-  // Parcours de tous les matchs, playoffs compris.
+  // Parcours de tous les matchs, playoffs compris. Les exemptions (adversaire
+  // virtuel en swiss) sont ignorées : victoires automatiques, elles ne
+  // représentent pas un match réellement joué.
   for (let match of tournoi.matchs) {
-    // Cas d'une exemption (adversaire virtuel) : victoire automatique.
-    if (match.joueurB === -1) {
-      let stats = statsParJoueur[match.joueurA];
-      stats.joues++;
-      stats.victoires++;
+    if (match.joueurB === -1 || match.resultat === null) {
       continue;
-    }
-    if (match.resultat === null) {
-      continue; // match non joué : ignoré
     }
     let statsA = statsParJoueur[match.joueurA];
     let statsB = statsParJoueur[match.joueurB];
