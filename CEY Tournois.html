@@ -1728,7 +1728,7 @@ function afficherArbrePlayoffs(nomTableau, titres, titreSection, texteChampion) 
 function calculerStatsTousMatchs() {
   let statsParJoueur = {};
   for (let i = 0; i < tournoi.joueurs.length; i++) {
-    statsParJoueur[i] = { joues: 0, victoires: 0, marques: 0 };
+    statsParJoueur[i] = { joues: 0, victoires: 0, marques: 0, encaisses: 0 };
   }
   // Parcours de tous les matchs, playoffs compris. Les exemptions (adversaire
   // virtuel en swiss) sont ignorées : victoires automatiques, elles ne
@@ -1743,9 +1743,11 @@ function calculerStatsTousMatchs() {
     statsB.joues++;
     if (match.pointsA !== null) {
       statsA.marques += match.pointsA;
+      statsB.encaisses += match.pointsA;
     }
     if (match.pointsB !== null) {
       statsB.marques += match.pointsB;
+      statsA.encaisses += match.pointsB;
     }
     if (match.resultat === "A") {
       statsA.victoires++;
@@ -1929,7 +1931,7 @@ function afficherClassementFinal() {
   let tableau = creerElement("table", "tableau-classement");
   let entete = tableau.createTHead().insertRow();
   // En-têtes du classement final.
-  for (let texte of ["Rang", "Joueur", "Matchs joués", "Matchs gagnés", "Points marqués"]) {
+  for (let texte of ["Rang", "Joueur", "Matchs joués", "Matchs gagnés", "Points marqués", "Points encaissés"]) {
     entete.appendChild(creerElement("th", null, texte));
   }
   let corps = tableau.createTBody();
@@ -1952,6 +1954,7 @@ function afficherClassementFinal() {
     ligne.appendChild(creerElement("td", null, String(statistiques.joues)));
     ligne.appendChild(creerElement("td", null, String(statistiques.victoires)));
     ligne.appendChild(creerElement("td", null, String(statistiques.marques)));
+    ligne.appendChild(creerElement("td", null, String(statistiques.encaisses)));
   }
   conteneur.appendChild(tableau);
   carte.appendChild(conteneur);
