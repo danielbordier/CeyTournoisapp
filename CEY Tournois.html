@@ -1931,7 +1931,7 @@ function afficherClassementFinal() {
   let tableau = creerElement("table", "tableau-classement");
   let entete = tableau.createTHead().insertRow();
   // En-têtes du classement final.
-  for (let texte of ["Rang", "Joueur", "Matchs joués", "Matchs gagnés", "Points marqués", "Points encaissés"]) {
+  for (let texte of ["Rang", "Joueur", "Matchs joués", "Matchs gagnés", "Points marqués", "Points encaissés", "Points marqués/encaissé par match"]) {
     entete.appendChild(creerElement("th", null, texte));
   }
   let corps = tableau.createTBody();
@@ -1955,6 +1955,14 @@ function afficherClassementFinal() {
     ligne.appendChild(creerElement("td", null, String(statistiques.victoires)));
     ligne.appendChild(creerElement("td", null, String(statistiques.marques)));
     ligne.appendChild(creerElement("td", null, String(statistiques.encaisses)));
+    // Moyennes de points marqués et encaissés par match joué. Le compteur
+    // « joues » exclut déjà les exemptions du swiss, donc les moyennes aussi.
+    let moyenneMarques = (statistiques.joues > 0) ? (statistiques.marques / statistiques.joues) : null;
+    let moyenneEncaisses = (statistiques.joues > 0) ? (statistiques.encaisses / statistiques.joues) : null;
+    let texteMoyennes = (moyenneMarques === null)
+      ? "–"
+      : Number(moyenneMarques.toFixed(2)) + " / " + Number(moyenneEncaisses.toFixed(2));
+    ligne.appendChild(creerElement("td", null, texteMoyennes));
   }
   conteneur.appendChild(tableau);
   carte.appendChild(conteneur);
