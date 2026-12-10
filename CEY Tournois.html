@@ -38,6 +38,9 @@
   --couleur-nul-fond: #f5eedc;
   --couleur-alerte: #a14536;
 
+  /* Couleur de l'encadré vert du vainqueur d'un match */
+  --couleur-victoire-vive: #2ecc71;
+
   /* Couleurs des cases joueurs dans un match */
   --couleur-joueur-a: #2f6fd0;       /* case du joueur de gauche (bleu) */
   --couleur-joueur-b: #c23a3a;       /* case du joueur de droite (rouge) */
@@ -277,7 +280,8 @@ main {
 .bouton-joueur.joueur-A { background: var(--couleur-joueur-a); }
 .bouton-joueur.joueur-B { background: var(--couleur-joueur-b); }
 .bouton-joueur.victoire {
-  border-color: var(--couleur-victoire);
+  border-width: 3px;
+  border-color: var(--couleur-victoire-vive);
   font-weight: 700;
 }
 .bouton-joueur.nul { opacity: 0.75; }
