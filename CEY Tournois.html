@@ -886,23 +886,38 @@ function apparierParClassement(joueurExclu) {
   return { appariements: appariements, exemptes: exemptes };
 }
 
-/* Choisit le joueur exempté : le moins bien classé n'ayant pas déjà été exempté. */
-function choisirExempte(exemptes) {
-  let nombreExemptions = {};
-  // On compte les exemptions déjà obtenues par chaque joueur.
-  for (let match of tournoi.matchs) {
-    if (match.contexte.type === "swiss" && match.joueurB === -1) {
-      nombreExemptions[match.joueurA] = (nombreExemptions[match.joueurA] || 0) + 1;
-    }
+/* Choisit le joueur exempté à partir de la ronde 2 : le moins bien classé.
+   En cas d'égalité de points de classement, départage successif : plus de
+   points encaissés cumulés sur tous les matchs précédents, puis moins de
+   points marqués cumulés, puis tirage au sort.
+   classementFiltre est une liste de lignes de classement triée du mieux
+   classé au moins bien classé. */
+function choisirExempte(classementFiltre) {
+  // Le moins bien classé est le dernier du classement.
+  let dernier = classementFiltre[classementFiltre.length - 1];
+  // Clé d'égalité au classement : les points de classement.
+  let cle = function (ligne) { return ligne.points; };
+  let candidats = classementFiltre
+    .filter(function (ligne) { return cle(ligne) === cle(dernier); })
+    .map(function (ligne) { return ligne.indice; });
+  if (candidats.length === 1) {
+    return candidats[0];
   }
-  // On privilégie un joueur qui n'a jamais été exempté (liste triée par classement croissant).
-  for (let i = exemptes.length - 1; i >= 0; i--) {
-    if (!nombreExemptions[exemptes[i]]) {
-      return exemptes[i];
-    }
+  // Départage 1 : le plus de points encaissés cumulés sur les matchs précédents.
+  let statsParJoueur = calculerStatsTousMatchs();
+  let maxEncaisses = Math.max.apply(null, candidats.map(function (i) { return statsParJoueur[i].encaisses; }));
+  candidats = candidats.filter(function (i) { return statsParJoueur[i].encaisses === maxEncaisses; });
+  if (candidats.length === 1) {
+    return candidats[0];
   }
-  // Tout le monde a déjà été exempté : on renvoie le moins bien classé.
-  return exemptes[exemptes.length - 1];
+  // Départage 2 : le moins de points marqués cumulés.
+  let minMarques = Math.min.apply(null, candidats.map(function (i) { return statsParJoueur[i].marques; }));
+  candidats = candidats.filter(function (i) { return statsParJoueur[i].marques === minMarques; });
+  if (candidats.length === 1) {
+    return candidats[0];
+  }
+  // Départage final : tirage au sort entre les joueurs encore à égalité.
+  return candidats[Math.floor(Math.random() * candidats.length)];
 }
 
 /* Génère une nouvelle ronde de swiss (ronde 1 aléatoire, ensuite par classement). */
@@ -929,13 +944,13 @@ function genererRondeSwiss() {
   } else {
     // Ronde 2 et suivantes : appariement par classement, sans revanche si possible.
     // On calcule d'abord l'ordre général du classement.
-    let ordreJoueurs = calculerClassement(tournoi.joueurs.map(function (n, i) { return i; }))
-                        .map(function (ligne) { return ligne.indice; });
+    let classementGeneral = calculerClassement(tournoi.joueurs.map(function (n, i) { return i; }));
+    let ordreJoueurs = classementGeneral.map(function (ligne) { return ligne.indice; });
     // Effectif impair : on choisit l'exempté AVANT l'appariement, parmi tous les
-    // joueurs, pour pouvoir favoriser celui qui n'a jamais été exempté.
+    // joueurs (règle : le moins bien classé, avec départages en cas d'égalité).
     let exempte = null;
     if (ordreJoueurs.length % 2 === 1) {
-      exempte = choisirExempte(ordreJoueurs);
+      exempte = choisirExempte(classementGeneral);
     }
     // On apparie tous les autres joueurs en évitant les revanches.
     let resultatAppariement = apparierParClassement(exempte);
@@ -945,7 +960,9 @@ function genererRondeSwiss() {
     }
     // Sécurité : si un joueur reste non apparié (cas imprévu), il est exempté.
     if (exempte === null && resultatAppariement.exemptes.length > 0) {
-      exempte = choisirExempte(resultatAppariement.exemptes);
+      exempte = choisirExempte(classementGeneral.filter(function (ligne) {
+        return resultatAppariement.exemptes.indexOf(ligne.indice) !== -1;
+      }));
     }
     // On crée le match d'exemption (victoire automatique pour l'exempté).
     if (exempte !== null) {
