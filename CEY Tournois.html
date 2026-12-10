@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CEY Tournois</title>
+<meta name="description" content="CEY Tournois : organisez des tournois de 6 à 24 joueurs avec phases de pools ou swiss stage suivies de playoffs.">
+
+<style>
+/* ==================================================================
+   STYLE — THÈME "ÉPURÉ"
+   ------------------------------------------------------------------
+   POUR PERSONNALISER LES COULEURS ET L'APPARENCE :
+   modifiez simplement les variables ci-dessous (bloc :root).
+   Chaque variable contrôle un élément précis de l'interface.
+   Vous pouvez tester librement : rien n'est destructif.
+   ================================================================== */
+:root {
+  /* Couleurs de fond et de surface */
+  --couleur-fond-page: #f6f5f1;      /* fond général de la page        */
+  --couleur-carte: #ffffff;          /* fond des cartes et tableaux    */
+  --couleur-bandeau: #2f4740;        /* bandeau d'en-tête              */
+  --couleur-bandeau-texte: #f4f3ee;  /* texte du bandeau d'en-tête     */
+
+  /* Couleurs de texte */
+  --couleur-texte: #29322d;          /* texte principal                */
+  --couleur-texte-secondaire: #77817a; /* textes d'aide, en-têtes      */
+
+  /* Couleur d'accent (boutons, liens, onglets) */
+  --couleur-accent: #3e6b5c;
+  --couleur-accent-claire: #e4efe9;
+  --couleur-accent-texte: #ffffff;
+
+  /* Couleurs d'état des résultats */
+  --couleur-victoire: #2f7d4f;
+  --couleur-victoire-fond: #e4f2e8;
+  --couleur-nul: #96762a;
+  --couleur-nul-fond: #f5eedc;
+  --couleur-alerte: #a14536;
+
+  /* Bordures, ombres et formes */
+  --couleur-bordure: #e4e2da;
+  --rayon-cartes: 14px;
+  --ombre-cartes: 0 1px 3px rgba(35, 45, 40, 0.08);
+
+  /* Typographie : polices du système uniquement (respect du RGPD,
+     aucune police n'est téléchargée depuis Internet). */
+  --police-base: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --taille-texte-base: 16px;
+}
+
+/* --- Remise à zéro minimale --- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--police-base);
+  font-size: var(--taille-texte-base);
+  background: var(--couleur-fond-page);
+  color: var(--couleur-texte);
+  line-height: 1.5;
+}
+
+/* --- En-tête --- */
+.en-tete {
+  background: var(--couleur-bandeau);
+  color: var(--couleur-bandeau-texte);
+  padding: 1.4rem 1rem;
+  text-align: center;
+}
+.en-tete h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 0.06em;
+}
+.en-tete p {
+  margin: 0.3rem 0 0;
+  opacity: 0.8;
+  font-size: 0.9rem;
+}
+
+/* --- Structure générale --- */
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.2rem 1rem 3rem;
+}
+[hidden] { display: none !important; }
+
+.carte {
+  background: var(--couleur-carte);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-cartes);
+  box-shadow: var(--ombre-cartes);
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 1.2rem;
+}
+.carte h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.1rem;
+}
+.carte h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+}
+
+/* --- Formulaires de configuration --- */
+.grille-configuration {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+.groupe-champ label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--couleur-texte-secondaire);
+  margin-bottom: 0.25rem;
+}
+.groupe-champ select,
+.groupe-champ input[type="number"],
+.zone-noms textarea {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  background: var(--couleur-carte);
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--couleur-texte);
+}
+.zone-noms { grid-column: 1 / -1; }
+.zone-noms textarea { min-height: 8rem; resize: vertical; }
+.choix-mode { display: flex; gap: 1.2rem; }
+.choix-mode label { font-weight: normal; color: var(--couleur-texte); }
+
+.message-erreur {
+  background: #fbeae6;
+  color: var(--couleur-alerte);
+  border: 1px solid #eccfc8;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  margin: 0.8rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* --- Boutons --- */
+.bouton {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.bouton:hover:not(:disabled) { filter: brightness(1.08); }
+.bouton:disabled { opacity: 0.45; cursor: not-allowed; }
+.bouton-principal {
+  background: var(--couleur-accent);
+  color: var(--couleur-accent-texte);
+}
+.bouton-secondaire {
+  background: var(--couleur-carte);
+  border-color: var(--couleur-accent);
+  color: var(--couleur-accent);
+}
+.bouton-barre {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+/* --- Onglets (Groupes / Playoffs) --- */
+.barre-onglets {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.bouton-onglet {
+  padding: 0.5rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--couleur-bordure);
+  background: var(--couleur-carte);
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color: var(--couleur-texte);
+}
+.bouton-onglet.actif {
+  background: var(--couleur-accent);
+  border-color: var(--couleur-accent);
+  color: var(--couleur-accent-texte);
+}
+.espace-onglets { margin-left: auto; }
+
+/* --- Grilles de pools et de rondes --- */
+.grille-pools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.2rem;
+}
+
+/* --- Tableaux de classement --- */
+.tableau-classement {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.tableau-classement th,
+.tableau-classement td {
+  padding: 0.35rem 0.45rem;
+  text-align: center;
+  border-bottom: 1px solid var(--couleur-bordure);
+  white-space: nowrap;
+}
+.tableau-classement th {
+  color: var(--couleur-texte-secondaire);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tableau-classement td:first-child,
+.tableau-classement th:first-child { text-align: left; }
+.tableau-classement .colonne-nom { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+.tableau-classement tr.qualifie td {
+  background: var(--couleur-accent-claire);
+  font-weight: 600;
+}
+.conteneur-tableau { overflow-x: auto; }
+
+/* --- Lignes de match cliquables --- */
+.liste-matchs { display: flex; flex-direction: column; gap: 0.5rem; }
+.ligne-match {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  background: var(--couleur-fond-page);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 10px;
+  padding: 0.45rem 0.6rem;
+}
+.libelle-match {
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--couleur-texte-secondaire);
+}
+.bouton-joueur {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  background: var(--couleur-carte);
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--couleur-texte);
+}
+.bouton-joueur.victoire {
+  background: var(--couleur-victoire-fond);
+  border-color: var(--couleur-victoire);
+  color: var(--couleur-victoire);
+  font-weight: 700;
+}
+.bouton-joueur.nul {
+  background: var(--couleur-nul-fond);
+  border-color: var(--couleur-nul);
+  color: var(--couleur-nul);
+  font-weight: 600;
+}
+.bouton-joueur.exempte {
+  cursor: default;
+  border-style: dashed;
+  color: var(--couleur-texte-secondaire);
+}
+.champ-points {
+  width: 3.4em;
+  padding: 0.35rem 0.2rem;
+  text-align: center;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--couleur-texte);
+}
+.separateur-score { color: var(--couleur-texte-secondaire); }
+.bouton-nul {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 999px;
+  background: var(--couleur-carte);
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: var(--couleur-texte-secondaire);
+}
+.bouton-nul.actif {
+  background: var(--couleur-nul-fond);
+  border-color: var(--couleur-nul);
+  color: var(--couleur-nul);
+  font-weight: 700;
+}
+
+/* --- Indicateur d'équilibrage (règle des 75 %) --- */
+.indicateur-equilibre {
+  border-left: 4px solid var(--couleur-accent);
+  background: var(--couleur-accent-claire);
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.9rem;
+}
+.indicateur-equilibre.alerte {
+  border-left-color: var(--couleur-alerte);
+  background: #fbeae6;
+}
+
+/* --- Playoffs : arbre des matchs --- */
+.arbre-playoffs {
+  display: flex;
+  gap: 1.2rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+.colonne-tour {
+  min-width: 250px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.colonne-tour h3 {
+  text-align: center;
+  color: var(--couleur-texte-secondaire);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.2rem;
+}
+.colonne-tour .liste-matchs { flex: 1; justify-content: space-around; }
+
+.titre-tableau-playoffs {
+  margin: 1.6rem 0 0.6rem;
+  font-size: 1.05rem;
+  color: var(--couleur-texte-secondaire);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.classement-final { margin-top: 1.6rem; }
+
+.banniere-champion {
+  background: var(--couleur-accent-claire);
+  border: 1px solid var(--couleur-accent);
+  border-radius: var(--rayon-cartes);
+  text-align: center;
+  padding: 1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--couleur-accent);
+  margin-bottom: 1.2rem;
+}
+
+/* --- Adaptation aux petits écrans (responsive) --- */
+@media (max-width: 640px) {
+  .en-tete h1 { font-size: 1.3rem; }
+  .carte { padding: 0.9rem; }
+  .ligne-match { gap: 0.3rem; }
+  .bouton-joueur { flex: 1 1 100%; order: 0; }
+  .colonne-tour { min-width: 220px; }
+  .espace-onglets { margin-left: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     EN-TÊTE : titre de l'application.
+     Pour changer le titre, modifiez aussi parametres.nomApplication
+     dans la section PARAMÈTRES du script.
+     ============================================================ -->
+<header class="en-tete">
+  <h1 id="titre-application">CEY Tournois</h1>
+  <p>Organisation de tournois de 6 à 24 joueurs — pools ou swiss stage, puis playoffs</p>
+</header>
+
+<main>
+
+  <!-- ============================================================
+       ÉCRAN 1 : CONFIGURATION DU TOURNOI
+       ============================================================ -->
+  <section id="ecran-configuration">
+    <div class="carte">
+      <h2>Créer un tournoi</h2>
+      <form id="formulaire-configuration">
+
+        <div class="grille-configuration">
+          <div class="groupe-champ">
+            <label for="select-nombre-joueurs">Nombre de joueurs (6 à 24)</label>
+            <select id="select-nombre-joueurs"></select>
+          </div>
+
+          <div class="groupe-champ">
+            <label>Type de phase de groupes</label>
+            <div class="choix-mode">
+              <label><input type="radio" name="mode-tournoi" id="radio-mode-pools" value="pools" checked> Pools</label>
+              <label><input type="radio" name="mode-tournoi" id="radio-mode-swiss" value="swiss"> Swiss stage</label>
+            </div>
+          </div>
+
+          <div class="groupe-champ" id="option-pools">
+            <label for="select-taille-pools">Joueurs par pool (cible)</label>
+            <select id="select-taille-pools"></select>
+          </div>
+
+          <div class="groupe-champ" id="option-swiss" hidden>
+            <label for="select-rondes-swiss">Nombre de rondes de swiss</label>
+            <select id="select-rondes-swiss"></select>
+          </div>
+
+          <div class="groupe-champ">
+            <label for="select-bareme">Mode de classement</label>
+            <select id="select-bareme"></select>
+          </div>
+
+          <div class="groupe-champ">
+            <label for="select-nb-qualifies" id="label-nb-qualifies">Joueurs qualifiés pour les playoffs</label>
+            <select id="select-nb-qualifies"></select>
+          </div>
+
+          <div class="groupe-champ" id="option-qualifies-bas" hidden>
+            <label for="select-nb-qualifies-bas">Qualifiés du tableau des moins bien classés</label>
+            <select id="select-nb-qualifies-bas"></select>
+          </div>
+
+          <div class="groupe-champ">
+            <label>Structure des playoffs</label>
+            <div class="choix-mode">
+              <label><input type="radio" name="structure-playoffs" id="radio-structure-unique" value="unique" checked> Un seul tableau</label>
+              <label><input type="radio" name="structure-playoffs" id="radio-structure-double" value="double"> Deux tableaux (mieux / moins bien classés)</label>
+            </div>
+          </div>
+
+          <div class="groupe-champ">
+            <label>Match pour la 3e place</label>
+            <div class="choix-mode">
+              <label><input type="checkbox" id="case-troisieme-place" checked> Organiser un match pour la 3e place (tableau des mieux classés)</label>
+            </div>
+          </div>
+
+          <div class="groupe-champ zone-noms">
+            <label for="zone-noms-joueurs">Noms des joueurs (un par ligne)</label>
+            <textarea id="zone-noms-joueurs" spellcheck="false"></textarea>
+          </div>
+        </div>
+
+        <p id="message-erreur-configuration" class="message-erreur" hidden></p>
+
+        <p style="margin-top: 1rem;">
+          <button type="submit" class="bouton bouton-principal" id="bouton-lancer">Lancer le tournoi</button>
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       ÉCRAN 2 : COMPÉTITION (onglets "Phase de groupes" / "Playoffs" /
+       "Classement final")
+       ============================================================ -->
+  <section id="ecran-competition" hidden>
+
+    <nav class="barre-onglets">
+      <button type="button" class="bouton-onglet actif" id="bouton-onglet-groupes" data-action="afficher-onglet" data-onglet="groupes">Phase de groupes</button>
+      <button type="button" class="bouton-onglet" id="bouton-onglet-playoffs" data-action="afficher-onglet" data-onglet="playoffs">Playoffs</button>
+      <button type="button" class="bouton-onglet" id="bouton-onglet-classement" data-action="afficher-onglet" data-onglet="classement">Classement final</button>
+      <span class="espace-onglets">
+        <button type="button" class="bouton bouton-secondaire bouton-barre" data-action="nouveau-tournoi">Nouveau tournoi</button>
+      </span>
+    </nav>
+
+    <!-- Onglet 1 : pools ou swiss stage -->
+    <div id="onglet-groupes">
+      <div id="indicateur-equilibre" class="indicateur-equilibre"></div>
+      <div id="conteneur-pools" style="margin-top: 1.2rem;"></div>
+      <div id="conteneur-rondes-swiss" style="margin-top: 1.2rem;"></div>
+      <div id="conteneur-classement-general" style="margin-top: 1.2rem;"></div>
+      <p style="margin-top: 1.2rem;">
+        <button type="button" class="bouton bouton-principal" id="bouton-passers-playoffs" data-action="passer-playoffs">Générer les playoffs</button>
+      </p>
+    </div>
+
+    <!-- Onglet 2 : playoffs -->
+    <div id="onglet-playoffs" hidden>
+      <div id="zone-playoffs"></div>
+    </div>
+
+    <!-- Onglet 3 : classement final du tournoi -->
+    <div id="onglet-classement" hidden>
+      <div id="zone-classement-final"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<script>
+"use strict";
+
+/* ====================================================================
+   1. PARAMÈTRES
+   --------------------------------------------------------------------
+   TOUT CE QUI SE PERSONNALISE FACILEMENT SE TROUVE ICI.
+   ==================================================================== */
+let parametres = {
+
+  /* --- Identité de l'application --- */
+  nomApplication: "CEY Tournois",
+
+  /* --- Sauvegarde locale (localStorage) --- */
+  cleSauvegarde: "cey-tournois-etat-v1",
+
+  /* --- Règles du tournoi --- */
+  pourcentageMinimumMatchs: 0.75,  // règle : le 1er éliminé doit jouer au moins 75 % du max
+  tailleCiblePoolsParDefaut: 4,    // nombre de joueurs par pool proposé par défaut
+  nbRondesSwissParDefaut: 5,       // nombre de rondes de swiss proposé par défaut
+  nbQualifiesParDefaut: 4          // nombre de qualifiés pour les playoffs par défaut
+};
+
+/* Barèmes de classement disponibles à la création du tournoi.
+   pointsVictoire / pointsNul / pointsDefaite : points de classement
+   attribués selon le résultat d'un match. */
+let baremes = {
+  "victoire-defaite": { pointsVictoire: 2, pointsNul: 1, pointsDefaite: 0, libelle: "Victoire / défaite (nul partagé)" },
+  "classique-310":    { pointsVictoire: 3, pointsNul: 1, pointsDefaite: 0, libelle: "Classique 3 / 1 / 0" },
+  "sportif-210":      { pointsVictoire: 2, pointsNul: 1, pointsDefaite: 0, libelle: "Sportif 2 / 1 / 0" },
+  "points-marques":   { libelle: "Classement aux points marqués" }
+};
+
+/* ====================================================================
+   2. CENTRALISATION DU DOM
+   --------------------------------------------------------------------
+   Tous les getElementById sont regroupés ici : les fonctions n'ont
+   donc jamais besoin d'appeler getElementById elles-mêmes. Elles
+   utilisent l'objet "dom" (exemple : dom["conteneur-pools"]).
+   ==================================================================== */
+let dom = {};
+
+/* Récupère une fois pour toutes tous les éléments HTML utiles. */
+function recupererElementsDom() {
+  let listeIdentifiants = [
+    "titre-application",
+    "ecran-configuration", "ecran-competition",
+    "formulaire-configuration", "select-nombre-joueurs", "zone-noms-joueurs",
+    "radio-mode-pools", "radio-mode-swiss", "option-pools", "option-swiss",
+    "select-taille-pools", "select-rondes-swiss", "select-bareme",
+    "select-nb-qualifies", "case-troisieme-place", "message-erreur-configuration",
+    "label-nb-qualifies", "option-qualifies-bas", "select-nb-qualifies-bas",
+    "radio-structure-unique", "radio-structure-double",
+    "bouton-onglet-groupes", "bouton-onglet-playoffs", "bouton-onglet-classement",
+    "conteneur-pools", "conteneur-rondes-swiss", "conteneur-classement-general",
+    "indicateur-equilibre", "bouton-passers-playoffs",
+    "zone-playoffs", "onglet-groupes", "onglet-playoffs",
+    "onglet-classement", "zone-classement-final"
+  ];
+  // On stocke chaque élément dans l'objet "dom" sous son identifiant.
+  for (let identifiant of listeIdentifiants) {
+    dom[identifiant] = document.getElementById(identifiant);
+  }
+}
+
+/* Raccourci de création d'élément (évite de répéter createElement). */
+function creerElement(balise, classe, texte) {
+  let element = document.createElement(balise);
+  // La classe CSS est facultative.
+  if (classe) {
+    element.className = classe;
+  }
+  // textContent protège automatiquement contre l'injection de HTML.
+  if (texte !== undefined && texte !== null) {
+    element.textContent = texte;
+  }
+  return element;
+}
+
+/* ====================================================================
+   3. ÉTAT DE L'APPLICATION ET JOURNALISATION
+   ==================================================================== */
+
+/* État complet du tournoi en cours (null tant qu'aucun tournoi). */
+let tournoi = null;
+
+/* Références vers les zones de classement à rafraîchir sans tout redessiner. */
+let referencesClassement = [];
+
+/* Affiche un message en console, préfixé, pour faciliter le débogage. */
+function journaliser(message) {
+  console.log("[CEY Tournois] " + message);
+}
+
+/* ====================================================================
+   4. SAUVEGARDE LOCALE (localStorage)
+   ==================================================================== */
+
+/* Enregistre l'état du tournoi dans le navigateur. */
+function sauvegarderTournoi() {
+  // Inutile de sauvegarder si aucun tournoi n'existe.
+  if (!tournoi) {
+    return;
+  }
+  try {
+    localStorage.setItem(parametres.cleSauvegarde, JSON.stringify(tournoi));
+    journaliser("Tournoi sauvegardé dans le navigateur.");
+  } catch (erreur) {
+    journaliser("Impossible de sauvegarder : " + erreur.message);
+  }
+}
+
+/* Recharge le tournoi sauvegardé, ou renvoie null s'il n'y en a pas. */
+function chargerTournoiSauvegarde() {
+  try {
+    let contenu = localStorage.getItem(parametres.cleSauvegarde);
+    // Si rien n'est stocké, il n'y a rien à reprendre.
+    if (!contenu) {
+      return null;
+    }
+    return JSON.parse(contenu);
+  } catch (erreur) {
+    journaliser("Sauvegarde illisible, elle sera ignorée : " + erreur.message);
+    return null;
+  }
+}
+
+/* Efface la sauvegarde et revient à l'écran de configuration. */
+function reinitialiserApplication() {
+  // On demande une confirmation car l'action est irréversible.
+  if (!window.confirm("Supprimer le tournoi en cours et repartir de zéro ?")) {
+    return;
+  }
+  localStorage.removeItem(parametres.cleSauvegarde);
+  tournoi = null;
+  afficherEcran("configuration");
+  journaliser("Tournoi supprimé, retour à la configuration.");
+}
+
+/* ====================================================================
+   5. NAVIGATION (écrans et onglets)
+   ==================================================================== */
+
+/* Affiche l'un des deux écrans : "configuration" ou "competition". */
+function afficherEcran(nomEcran) {
+  // Selon l'écran demandé, on masque/affiche les bonnes sections.
+  if (nomEcran === "configuration") {
+    dom["ecran-configuration"].hidden = false;
+    dom["ecran-competition"].hidden = true;
+  } else {
+    dom["ecran-configuration"].hidden = true;
+    dom["ecran-competition"].hidden = false;
+    afficherOnglet("groupes");
+  }
+}
+
+/* Affiche l'onglet demandé : "groupes", "playoffs" ou "classement"
+   (classement final du tournoi). */
+function afficherOnglet(nomOnglet) {
+  // Un nom d'onglet inconnu retombe sur la phase de groupes.
+  let nomValide = (nomOnglet === "playoffs" || nomOnglet === "classement") ? nomOnglet : "groupes";
+  // On masque/affiche les trois sections d'onglet.
+  dom["onglet-groupes"].hidden = (nomValide !== "groupes");
+  dom["onglet-playoffs"].hidden = (nomValide !== "playoffs");
+  dom["onglet-classement"].hidden = (nomValide !== "classement");
+  // On met en évidence le bouton de l'onglet actif.
+  dom["bouton-onglet-groupes"].classList.toggle("actif", nomValide === "groupes");
+  dom["bouton-onglet-playoffs"].classList.toggle("actif", nomValide === "playoffs");
+  dom["bouton-onglet-classement"].classList.toggle("actif", nomValide === "classement");
+  // On redessine le contenu de l'onglet affiché.
+  if (nomValide === "groupes") {
+    afficherPhaseDeGroupes();
+  } else if (nomValide === "playoffs") {
+    afficherPlayoffs();
+  } else {
+    afficherClassementFinal();
+  }
+}
+
+/* ====================================================================
+   6. OUTILS GÉNÉRIQUES
+   ==================================================================== */
+
+/* Mélange un tableau sur place (algorithme de Fisher-Yates).
+   Sert à répartir les joueurs aléatoirement. */
+function melangerTableau(tableau) {
+  // On parcourt le tableau depuis la fin vers le début.
+  for (let i = tableau.length - 1; i > 0; i--) {
+    // On choisit un indice aléatoire entre 0 et i.
+    let j = Math.floor(Math.random() * (i + 1));
+    // On échange les deux éléments.
+    let temporaire = tableau[i];
+    tableau[i] = tableau[j];
+    tableau[j] = temporaire;
+  }
+  return tableau;
+}
+
+/* Construit la clé unique d'une paire de joueurs (pour éviter les revanches). */
+function clePaire(indiceA, indiceB) {
+  // On trie les deux indices pour que "1-5" et "5-1" donnent la même clé.
+  let petit = Math.min(indiceA, indiceB);
+  let grand = Math.max(indiceA, indiceB);
+  return petit + "-" + grand;
+}
+
+/* Retrouve un match par son identifiant. */
+function trouverMatch(identifiant) {
+  // On parcourt la liste des matchs jusqu'à trouver le bon.
+  for (let match of tournoi.matchs) {
+    if (match.identifiant === identifiant) {
+      return match;
+    }
+  }
+  return null;
+}
+
+/* Indique si tous les matchs de la phase de groupes ont un résultat. */
+function phaseDeGroupesTerminee() {
+  // On parcourt tous les matchs hors playoffs.
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type !== "playoff" && match.resultat === null) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* ====================================================================
+   7. CRÉATION DU TOURNOI (pools et appariements swiss)
+   ==================================================================== */
+
+/* Crée un objet "match" et l'ajoute au tournoi. */
+function creerMatch(indiceA, indiceB, contexte) {
+  let match = {
+    identifiant: "match-" + (tournoi.matchs.length + 1),
+    joueurA: indiceA,          // indice dans tournoi.joueurs (-1 = exempté)
+    joueurB: indiceB,
+    resultat: null,            // null, "A", "B" ou "N"
+    pointsA: null,             // points marqués par le joueur A
+    pointsB: null,
+    contexte: contexte,        // {type, indicePool?, ronde?, indiceTour?, troisiemePlace?}
+    libelle: "",               // libellé affiché (utile en playoffs)
+    origineA: null,            // d'où vient le joueur A (playoffs)
+    origineB: null,
+    cibleGagnant: null,        // où va le gagnant (playoffs)
+    ciblePerdant: null         // où va le perdant (match pour la 3e place)
+  };
+  tournoi.matchs.push(match);
+  return match;
+}
+
+/* Calcule la répartition des pools la plus équilibrée possible.
+   Renvoie le nombre de pools retenu : l'arrondi du nombre de joueurs
+   par taille cible, borné pour garder au moins 3 joueurs par pool. */
+function choisirNombreDePools(nombreJoueurs, tailleCible) {
+  // Nombre de pools idéal pour approcher la taille cible (ex. 17 joueurs
+  // par pool de 4 : 17 / 4 = 4,25 → 4 pools de 4 ou 5 joueurs).
+  let nombreIdeal = nombreJoueurs / tailleCible;
+  // Maximum plausible : au-delà, les pools feraient moins de 3 joueurs.
+  let maximum = Math.max(1, Math.floor(nombreJoueurs / 3));
+  return Math.min(maximum, Math.max(1, Math.round(nombreIdeal)));
+}
+
+/* Répartit aléatoirement les joueurs dans les pools (tailles équilibrées). */
+function repartirJoueursEnPools() {
+  let indices = tournoi.joueurs.map(function (nom, indice) { return indice; });
+  melangerTableau(indices);
+  let nombrePools = choisirNombreDePools(indices.length, tournoi.tailleCiblePools);
+  let tailleBase = Math.floor(indices.length / nombrePools);
+  let reste = indices.length % nombrePools;
+  let position = 0;
+  // On remplit les pools une par une ; les "reste" premières reçoivent un joueur de plus.
+  for (let p = 0; p < nombrePools; p++) {
+    let taillePool = tailleBase + (p < reste ? 1 : 0);
+    tournoi.pools.push(indices.slice(position, position + taillePool));
+    position = position + taillePool;
+  }
+  journaliser("Joueurs répartis aléatoirement en " + nombrePools + " pool(s).");
+}
+
+/* Crée tous les matchs des pools (chaque joueur affronte son pool entier). */
+function creerMatchsDesPools() {
+  // Pour chaque pool, on génère toutes les paires possibles.
+  for (let p = 0; p < tournoi.pools.length; p++) {
+    let pool = tournoi.pools[p];
+    for (let i = 0; i < pool.length; i++) {
+      for (let j = i + 1; j < pool.length; j++) {
+        creerMatch(pool[i], pool[j], { type: "pool", indicePool: p });
+      }
+    }
+  }
+  journaliser(tournoi.matchs.length + " match(s) de pool créés.");
+}
+
+/* Construit la liste des paires déjà jouées (pour éviter les revanches). */
+function construirePairesDejaJouees() {
+  let paires = new Set();
+  // On parcourt les matchs de groupes qui ont déjà un résultat.
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type !== "playoff" && match.joueurB !== -1 && match.resultat !== null) {
+      paires.add(clePaire(match.joueurA, match.joueurB));
+    }
+  }
+  return paires;
+}
+
+/* Apparie les joueurs par classement décroissant en évitant les revanches.
+   Le paramètre joueurExclu (facultatif) est un joueur déjà désigné exempté :
+   il est retiré de l'appariement. Renvoie { appariements: [[a,b],...], exemptes: [indice,...] }. */
+function apparierParClassement(joueurExclu) {
+  let ordre = calculerClassement(tournoi.joueurs.map(function (n, i) { return i; }))
+              .map(function (ligne) { return ligne.indice; });
+  let dejaJoues = construirePairesDejaJouees();
+  let apparies = new Set();
+  let appariements = [];
+  // On traite les joueurs du mieux classé au moins bien classé.
+  for (let i = 0; i < ordre.length; i++) {
+    let joueur = ordre[i];
+    // Le joueur désigné exempté ne participe pas à l'appariement.
+    if (joueur === joueurExclu) {
+      continue;
+    }
+    if (apparies.has(joueur)) {
+      continue;
+    }
+    let adversairePossible = null;   // meilleur adversaire sans revanche
+    let adversaireRevanche = null;   // solution de secours si tout a été joué
+    // On cherche l'adversaire le mieux classé possible parmi les suivants.
+    for (let j = i + 1; j < ordre.length; j++) {
+      let adversaire = ordre[j];
+      // Le joueur désigné exempté ne peut pas être un adversaire.
+      if (adversaire === joueurExclu) {
+        continue;
+      }
+      if (apparies.has(adversaire)) {
+        continue;
+      }
+      // Priorité à un adversaire jamais rencontré.
+      if (!dejaJoues.has(clePaire(joueur, adversaire))) {
+        adversairePossible = adversaire;
+        break;
+      }
+      if (adversaireRevanche === null) {
+        adversaireRevanche = adversaire;
+      }
+    }
+    // Si tous les adversaires restants ont déjà été joués, on accepte une revanche.
+    let choix = (adversairePossible !== null) ? adversairePossible : adversaireRevanche;
+    if (choix !== null) {
+      apparies.add(joueur);
+      apparies.add(choix);
+      appariements.push([joueur, choix]);
+    }
+  }
+  // Les joueurs restants non appariés (effectif impair) seront exemptés.
+  let exemptes = [];
+  for (let indice of ordre) {
+    // Le joueur désigné exempté n'est pas compté comme restant.
+    if (indice !== joueurExclu && !apparies.has(indice)) {
+      exemptes.push(indice);
+    }
+  }
+  return { appariements: appariements, exemptes: exemptes };
+}
+
+/* Choisit le joueur exempté : le moins bien classé n'ayant pas déjà été exempté. */
+function choisirExempte(exemptes) {
+  let nombreExemptions = {};
+  // On compte les exemptions déjà obtenues par chaque joueur.
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type === "swiss" && match.joueurB === -1) {
+      nombreExemptions[match.joueurA] = (nombreExemptions[match.joueurA] || 0) + 1;
+    }
+  }
+  // On privilégie un joueur qui n'a jamais été exempté (liste triée par classement croissant).
+  for (let i = exemptes.length - 1; i >= 0; i--) {
+    if (!nombreExemptions[exemptes[i]]) {
+      return exemptes[i];
+    }
+  }
+  // Tout le monde a déjà été exempté : on renvoie le moins bien classé.
+  return exemptes[exemptes.length - 1];
+}
+
+/* Génère une nouvelle ronde de swiss (ronde 1 aléatoire, ensuite par classement). */
+function genererRondeSwiss() {
+  let numeroRonde = tournoi.rondesSwiss.length + 1;
+  let matchsDeLaRonde = [];
+
+  // Cas de la ronde 1 : tirage purement aléatoire.
+  if (numeroRonde === 1) {
+    let indices = tournoi.joueurs.map(function (n, i) { return i; });
+    melangerTableau(indices);
+    // On apparie les joueurs deux par deux dans l'ordre du mélange.
+    for (let i = 0; i + 1 < indices.length; i = i + 2) {
+      let match = creerMatch(indices[i], indices[i + 1], { type: "swiss", ronde: numeroRonde });
+      matchsDeLaRonde.push(match);
+    }
+    // Effectif impair : le dernier du mélange est exempté.
+    if (indices.length % 2 === 1) {
+      let match = creerMatch(indices[indices.length - 1], -1, { type: "swiss", ronde: numeroRonde, exemption: true });
+      match.resultat = "A";
+      matchsDeLaRonde.push(match);
+      journaliser("Joueur exempté en ronde 1 : " + tournoi.joueurs[indices[indices.length - 1]]);
+    }
+  } else {
+    // Ronde 2 et suivantes : appariement par classement, sans revanche si possible.
+    // On calcule d'abord l'ordre général du classement.
+    let ordreJoueurs = calculerClassement(tournoi.joueurs.map(function (n, i) { return i; }))
+                        .map(function (ligne) { return ligne.indice; });
+    // Effectif impair : on choisit l'exempté AVANT l'appariement, parmi tous les
+    // joueurs, pour pouvoir favoriser celui qui n'a jamais été exempté.
+    let exempte = null;
+    if (ordreJoueurs.length % 2 === 1) {
+      exempte = choisirExempte(ordreJoueurs);
+    }
+    // On apparie tous les autres joueurs en évitant les revanches.
+    let resultatAppariement = apparierParClassement(exempte);
+    for (let paire of resultatAppariement.appariements) {
+      let match = creerMatch(paire[0], paire[1], { type: "swiss", ronde: numeroRonde });
+      matchsDeLaRonde.push(match);
+    }
+    // Sécurité : si un joueur reste non apparié (cas imprévu), il est exempté.
+    if (exempte === null && resultatAppariement.exemptes.length > 0) {
+      exempte = choisirExempte(resultatAppariement.exemptes);
+    }
+    // On crée le match d'exemption (victoire automatique pour l'exempté).
+    if (exempte !== null) {
+      let match = creerMatch(exempte, -1, { type: "swiss", ronde: numeroRonde, exemption: true });
+      match.resultat = "A";
+      matchsDeLaRonde.push(match);
+      journaliser("Joueur exempté en ronde " + numeroRonde + " : " + tournoi.joueurs[exempte]);
+    }
+  }
+
+  tournoi.rondesSwiss.push(matchsDeLaRonde.map(function (m) { return m.identifiant; }));
+  journaliser("Ronde " + numeroRonde + " de swiss générée (" + matchsDeLaRonde.length + " match(s)).");
+}
+
+/* ====================================================================
+   8. CLASSEMENTS ET INDICATEUR D'ÉQUILIBRAGE
+   ==================================================================== */
+
+/* Calcule le classement d'une liste d'indices de joueurs à partir des
+   matchs de groupes joués. Renvoie un tableau trié du 1er au dernier. */
+function calculerClassement(indicesJoueurs) {
+  let statsParJoueur = {};
+  // Initialisation des statistiques de chaque joueur.
+  for (let indice of indicesJoueurs) {
+    statsParJoueur[indice] = {
+      indice: indice,
+      points: 0, joues: 0, victoires: 0, nuls: 0, defaites: 0,
+      marques: 0, encaisses: 0, exemptions: 0
+    };
+  }
+  // Parcours de tous les matchs de groupes.
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type === "playoff") {
+      continue; // les playoffs ne comptent pas pour le classement de groupes
+    }
+    // Matchs d'un autre pool que celui classé : les joueurs concernés ne
+    // font pas partie de la liste à classer, on les ignore.
+    if (!(match.joueurA in statsParJoueur)
+        || (match.joueurB !== -1 && !(match.joueurB in statsParJoueur))) {
+      continue;
+    }
+    // Cas d'une exemption (adversaire virtuel) : victoire automatique.
+    if (match.joueurB === -1) {
+      let stats = statsParJoueur[match.joueurA];
+      stats.joues++;
+      stats.victoires++;
+      stats.exemptions++;
+      // Le barème "points-marqués" n'attribue aucun point de classement sur exemption.
+      if (tournoi.bareme !== "points-marques") {
+        stats.points += baremes[tournoi.bareme].pointsVictoire;
+      }
+      continue;
+    }
+    if (match.resultat === null) {
+      continue; // match non joué : ignoré
+    }
+    let statsA = statsParJoueur[match.joueurA];
+    let statsB = statsParJoueur[match.joueurB];
+    statsA.joues++;
+    statsB.joues++;
+    // Points marqués (si renseignés) pour les deux joueurs.
+    if (match.pointsA !== null) {
+      statsA.marques += match.pointsA;
+      statsB.encaisses += match.pointsA;
+    }
+    if (match.pointsB !== null) {
+      statsB.marques += match.pointsB;
+      statsA.encaisses += match.pointsB;
+    }
+    // Attribution des points de classement selon le barème choisi.
+    let pointsA = 0;
+    let pointsB = 0;
+    if (tournoi.bareme !== "points-marques") {
+      // Selon le résultat, on attribue victoire / nul / défaite.
+      if (match.resultat === "A") {
+        pointsA = baremes[tournoi.bareme].pointsVictoire;
+        pointsB = baremes[tournoi.bareme].pointsDefaite;
+        statsA.victoires++;
+        statsB.defaites++;
+      } else if (match.resultat === "B") {
+        pointsA = baremes[tournoi.bareme].pointsDefaite;
+        pointsB = baremes[tournoi.bareme].pointsVictoire;
+        statsB.victoires++;
+        statsA.defaites++;
+      } else {
+        pointsA = baremes[tournoi.bareme].pointsNul;
+        pointsB = baremes[tournoi.bareme].pointsNul;
+        statsA.nuls++;
+        statsB.nuls++;
+      }
+    }
+    statsA.points += pointsA;
+    statsB.points += pointsB;
+  }
+  let classement = Object.values(statsParJoueur);
+  // Tri du classement selon le mode choisi à la création du tournoi.
+  if (tournoi.bareme === "points-marques") {
+    classement.sort(function (a, b) {
+      // Critère principal : points marqués cumulés.
+      if (b.marques !== a.marques) return b.marques - a.marques;
+      if (b.victoires !== a.victoires) return b.victoires - a.victoires;
+      return tournoi.joueurs[a.indice].localeCompare(tournoi.joueurs[b.indice]);
+    });
+  } else {
+    classement.sort(function (a, b) {
+      // Critères : points de classement, puis différence, puis points marqués.
+      if (b.points !== a.points) return b.points - a.points;
+      let differenceA = a.marques - a.encaisses;
+      let differenceB = b.marques - b.encaisses;
+      if (differenceB !== differenceA) return differenceB - differenceA;
+      if (b.marques !== a.marques) return b.marques - a.marques;
+      if (b.victoires !== a.victoires) return b.victoires - a.victoires;
+      return tournoi.joueurs[a.indice].localeCompare(tournoi.joueurs[b.indice]);
+    });
+  }
+  journaliser("Classement recalculé (" + classement.length + " joueur(s)).");
+  return classement;
+}
+
+/* Compte le nombre de matchs de groupes réellement joués par chaque joueur. */
+function compterMatchsJouesParJoueur() {
+  let compte = {};
+  for (let indice = 0; indice < tournoi.joueurs.length; indice++) {
+    compte[indice] = 0;
+  }
+  // On ne compte que les matchs de groupes ayant un résultat.
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type === "playoff" || match.resultat === null) {
+      continue;
+    }
+    compte[match.joueurA]++;
+    if (match.joueurB !== -1) {
+      compte[match.joueurB]++;
+    }
+  }
+  return compte;
+}
+
+/* Affiche l'indicateur de la règle des 75 % : le "premier éliminé"
+   (meilleur joueur non qualifié) doit avoir joué au moins 75 % du
+   nombre de matchs du joueur le plus servi. */
+function afficherIndicateurEquilibre() {
+  let classement = calculerClassement(tournoi.joueurs.map(function (n, i) { return i; }));
+  let compte = compterMatchsJouesParJoueur();
+  let maximumJoues = 0;
+  // On cherche le joueur ayant le plus de matchs joués.
+  for (let indice in compte) {
+    if (compte[indice] > maximumJoues) {
+      maximumJoues = compte[indice];
+    }
+  }
+  let texte;
+  // Cas où tous les joueurs sont qualifiés : personne n'est éliminé avant les playoffs.
+  if (tournoi.nbQualifies >= classement.length) {
+    texte = "Équilibrage : tous les joueurs sont qualifiés pour les playoffs, aucun n'est éliminé avant les matchs à élimination directe.";
+    dom["indicateur-equilibre"].classList.remove("alerte");
+  } else if (maximumJoues > 0) {
+    let premierElimine = classement[tournoi.nbQualifies];
+    let matchsPremierElimine = compte[premierElimine.indice];
+    let pourcentage = Math.round((matchsPremierElimine / maximumJoues) * 100);
+    let respecte = (matchsPremierElimine / maximumJoues) >= parametres.pourcentageMinimumMatchs;
+    texte = "Équilibrage : le premier joueur éliminé (« " + tournoi.joueurs[premierElimine.indice]
+          + " ») a joué " + matchsPremierElimine + " match(s) sur " + maximumJoues
+          + " maximum (" + pourcentage + " %). Objectif : au moins "
+          + Math.round(parametres.pourcentageMinimumMatchs * 100) + " %.";
+    dom["indicateur-equilibre"].classList.toggle("alerte", !respecte);
+  } else {
+    texte = "Équilibrage : en attente de résultats pour évaluer le nombre de matchs joués par chacun.";
+    dom["indicateur-equilibre"].classList.remove("alerte");
+  }
+  dom["indicateur-equilibre"].textContent = texte;
+}
+
+/* ====================================================================
+   9. AFFICHAGE DE LA PHASE DE GROUPES (pools et swiss)
+   ==================================================================== */
+
+/* Construit un tableau HTML de classement à partir d'une liste de stats. */
+function creerTableauClassement(ligneStats, marquerQualifies) {
+  let conteneur = creerElement("div", "conteneur-tableau");
+  let tableau = creerElement("table", "tableau-classement");
+  let entete = tableau.createTHead().insertRow();
+  // En-têtes du tableau de classement.
+  for (let texte of ["Joueur", "MJ", "V", "N", "D", "Mar.", "Pts"]) {
+    entete.appendChild(creerElement("th", null, texte));
+  }
+  let corps = tableau.createTBody();
+  // Une ligne par joueur, dans l'ordre du classement.
+  for (let position = 0; position < ligneStats.length; position++) {
+    let ligne = corps.insertRow();
+    let stats = ligneStats[position];
+    // En classement général, on surligne les joueurs qualifiés pour les playoffs.
+    if (marquerQualifies && position < tournoi.nbQualifies) {
+      ligne.className = "qualifie";
+    }
+    ligne.appendChild(creerElement("td", "colonne-nom", (position + 1) + ". " + tournoi.joueurs[stats.indice]));
+    ligne.appendChild(creerElement("td", null, String(stats.joues)));
+    ligne.appendChild(creerElement("td", null, String(stats.victoires)));
+    ligne.appendChild(creerElement("td", null, String(stats.nuls)));
+    ligne.appendChild(creerElement("td", null, String(stats.defaites)));
+    ligne.appendChild(creerElement("td", null, String(stats.marques)));
+    // Colonne "Pts" : points de classement, ou points marqués selon le barème.
+    let valeurPts = (tournoi.bareme === "points-marques") ? stats.marques : stats.points;
+    ligne.appendChild(creerElement("td", null, String(valeurPts)));
+  }
+  conteneur.appendChild(tableau);
+  return conteneur;
+}
+
+/* Construit la ligne HTML d'un match, avec zones cliquables pour saisir le résultat. */
+function creerLigneMatch(match) {
+  let ligne = creerElement("div", "ligne-match");
+
+  // Libellé du match (rondes swiss, playoffs).
+  if (match.libelle) {
+    ligne.appendChild(creerElement("span", "libelle-match", match.libelle));
+  }
+
+  let estExempte = (match.joueurB === -1);
+  let nomA = tournoi.joueurs[match.joueurA];
+  let nomB = estExempte ? "Exempté" : tournoi.joueurs[match.joueurB];
+
+  // Bouton du joueur A : un clic déclare sa victoire.
+  let boutonA = creerElement("button", "bouton-joueur", nomA);
+  boutonA.type = "button";
+  if (estExempte) {
+    boutonA.disabled = true;
+    boutonA.classList.add("exempte");
+  } else {
+    boutonA.dataset.action = "choisir-vainqueur";
+    boutonA.dataset.idMatch = match.identifiant;
+    boutonA.dataset.cote = "A";
+  }
+  // Mise en évidence du résultat actuel.
+  if (match.resultat === "A") {
+    boutonA.classList.add("victoire");
+  }
+  if (match.resultat === "N") {
+    boutonA.classList.add("nul");
+  }
+  ligne.appendChild(boutonA);
+
+  // Champs de points marqués (pas de saisie sur une exemption).
+  if (!estExempte) {
+    let pointsA = creerElement("input", "champ-points");
+    pointsA.type = "number";
+    pointsA.min = "0";
+    pointsA.placeholder = "–";
+    pointsA.dataset.points = "pointsA";
+    pointsA.dataset.idMatch = match.identifiant;
+    if (match.pointsA !== null) {
+      pointsA.value = match.pointsA;
+    }
+    ligne.appendChild(pointsA);
+
+    ligne.appendChild(creerElement("span", "separateur-score", "–"));
+
+    let pointsB = creerElement("input", "champ-points");
+    pointsB.type = "number";
+    pointsB.min = "0";
+    pointsB.placeholder = "–";
+    pointsB.dataset.points = "pointsB";
+    pointsB.dataset.idMatch = match.identifiant;
+    if (match.pointsB !== null) {
+      pointsB.value = match.pointsB;
+    }
+    ligne.appendChild(pointsB);
+  } else {
+    ligne.appendChild(creerElement("span", "separateur-score", "victoire automatique"));
+  }
+
+  // Bouton du joueur B : un clic déclare sa victoire.
+  let boutonB = creerElement("button", "bouton-joueur", nomB);
+  boutonB.type = "button";
+  if (estExempte) {
+    boutonB.disabled = true;
+    boutonB.classList.add("exempte");
+  } else {
+    boutonB.dataset.action = "choisir-vainqueur";
+    boutonB.dataset.idMatch = match.identifiant;
+    boutonB.dataset.cote = "B";
+  }
+  if (match.resultat === "B") {
+    boutonB.classList.add("victoire");
+  }
+  if (match.resultat === "N") {
+    boutonB.classList.add("nul");
+  }
+  ligne.appendChild(boutonB);
+
+  // Bouton "Nul" : disponible pour les matchs de groupes, interdit en playoffs.
+  if (!estExempte && match.contexte.type !== "playoff") {
+    let boutonNul = creerElement("button", "bouton-nul", "Nul");
+    boutonNul.type = "button";
+    boutonNul.dataset.action = "declarer-nul";
+    boutonNul.dataset.idMatch = match.identifiant;
+    if (match.resultat === "N") {
+      boutonNul.classList.add("actif");
+    }
+    ligne.appendChild(boutonNul);
+  }
+  return ligne;
+}
+
+/* Affiche les pools avec leur classement et leurs matchs. */
+function afficherPools() {
+  let conteneur = dom["conteneur-pools"];
+  conteneur.textContent = "";
+  referencesClassement = [];
+  let grille = creerElement("div", "grille-pools");
+  // Une carte par pool.
+  for (let p = 0; p < tournoi.pools.length; p++) {
+    let carte = creerElement("div", "carte");
+    carte.appendChild(creerElement("h3", null, "Pool " + (p + 1)));
+    let indices = tournoi.pools[p];
+    // Zone de classement (rafraîchie séparément pour ne pas perturber la saisie).
+    let zoneClassement = creerElement("div");
+    zoneClassement.appendChild(creerTableauClassement(calculerClassement(indices), false));
+    referencesClassement.push({ element: zoneClassement, indices: indices });
+    carte.appendChild(zoneClassement);
+    // Liste des matchs du pool.
+    let titre = creerElement("h3", null, "Matchs");
+    titre.style.marginTop = "0.9rem";
+    carte.appendChild(titre);
+    let liste = creerElement("div", "liste-matchs");
+    // On ajoute chaque match appartenant à ce pool.
+    for (let match of tournoi.matchs) {
+      if (match.contexte.type === "pool" && match.contexte.indicePool === p) {
+        liste.appendChild(creerLigneMatch(match));
+      }
+    }
+    carte.appendChild(liste);
+    grille.appendChild(carte);
+  }
+  conteneur.appendChild(grille);
+}
+
+/* Affiche les rondes de swiss avec le classement général. */
+function afficherSwiss() {
+  let conteneurRondes = dom["conteneur-rondes-swiss"];
+  conteneurRondes.textContent = "";
+  referencesClassement = [];
+
+  // Carte du classement général (utilisé pour les appariements et les qualifications).
+  let carteClassement = creerElement("div", "carte");
+  carteClassement.appendChild(creerElement("h3", null, "Classement général (top " + tournoi.nbQualifies + " qualifié(s) pour les playoffs)"));
+  let indices = tournoi.joueurs.map(function (n, i) { return i; });
+  let zoneClassement = creerElement("div");
+  zoneClassement.appendChild(creerTableauClassement(calculerClassement(indices), true));
+  referencesClassement.push({ element: zoneClassement, indices: indices });
+  carteClassement.appendChild(zoneClassement);
+  conteneurRondes.appendChild(carteClassement);
+
+  // Une carte par ronde de swiss déjà générée.
+  for (let r = 0; r < tournoi.rondesSwiss.length; r++) {
+    let carte = creerElement("div", "carte");
+    carte.appendChild(creerElement("h3", null, "Ronde " + (r + 1) + " / " + tournoi.nbRondesSwiss));
+    let liste = creerElement("div", "liste-matchs");
+    // On ajoute chaque match de la ronde.
+    for (let identifiant of tournoi.rondesSwiss[r]) {
+      liste.appendChild(creerLigneMatch(trouverMatch(identifiant)));
+    }
+    carte.appendChild(liste);
+    conteneurRondes.appendChild(carte);
+  }
+
+  // Bouton "Ronde suivante" : visible si des rondes restent à jouer
+  // et si toutes les rondes existantes ont leurs résultats.
+  if (tournoi.rondesSwiss.length < tournoi.nbRondesSwiss && phaseDeGroupesTerminee()) {
+    let bouton = creerElement("button", "bouton bouton-principal", "Générer la ronde " + (tournoi.rondesSwiss.length + 1));
+    bouton.type = "button";
+    bouton.dataset.action = "ronde-suivante";
+    let paragraphe = creerElement("p");
+    paragraphe.appendChild(bouton);
+    conteneurRondes.appendChild(paragraphe);
+  }
+}
+
+/* Rafraîchit tout l'onglet "Phase de groupes". */
+function afficherPhaseDeGroupes() {
+  dom["bouton-passers-playoffs"].disabled = !phaseDeGroupesTerminee();
+  // On n'affiche que le bloc correspondant au mode du tournoi.
+  if (tournoi.mode === "pools") {
+    dom["conteneur-rondes-swiss"].textContent = "";
+    afficherPools();
+  } else {
+    dom["conteneur-pools"].textContent = "";
+    afficherSwiss();
+  }
+  afficherIndicateurEquilibre();
+}
+
+/* Rafraîchit uniquement les tableaux de classement (sans toucher aux
+   champs de saisie, pour ne pas interrompre l'utilisateur). */
+function rafraichirClassements() {
+  // Chaque zone enregistrée est redessinée avec les stats à jour.
+  for (let reference of referencesClassement) {
+    reference.element.textContent = "";
+    reference.element.appendChild(creerTableauClassement(calculerClassement(reference.indices), reference.indices.length === tournoi.joueurs.length));
+  }
+  afficherIndicateurEquilibre();
+  dom["bouton-passers-playoffs"].disabled = !phaseDeGroupesTerminee();
+}
+
+/* ====================================================================
+   10. PLAYOFFS (arbre à élimination directe)
+   ==================================================================== */
+
+/* Construit l'ordre de tirage standard d'un tableau à élimination directe
+   (le mieux classé rencontre le moins bien classé, etc.).
+   Renvoie une liste de numéros de tête de série, paires consécutives. */
+function calculerOrdreTirage(nombreEquipes) {
+  let ordre = [1];
+  let total = 1;
+  // À chaque étape, on double le tableau en insérant le miroir de chaque tête de série.
+  while (total < nombreEquipes) {
+    let nouveau = [];
+    total = total * 2;
+    for (let tete of ordre) {
+      nouveau.push(tete);
+      nouveau.push(total + 1 - tete);
+    }
+    ordre = nouveau;
+  }
+  return ordre;
+}
+
+/* Donne le nom d'un tour de playoffs selon le nombre de participants qui y entrent. */
+function nomDuTourPlayoffs(participants) {
+  // Du dernier tour au premier : finale, demi-finales, quarts, etc.
+  if (participants === 2) {
+    return "Finale";
+  }
+  if (participants === 4) {
+    return "Demi-finales";
+  }
+  if (participants === 8) {
+    return "Quarts de finale";
+  }
+  if (participants === 16) {
+    return "Huitièmes de finale";
+  }
+  return "Seizièmes de finale";
+}
+
+/* Donne les libellés des tours selon le nombre de qualifiés.
+   Si ce nombre n'est pas une puissance de 2, le premier tour devient
+   un tour de "barrages" : les meilleures têtes de série y sont exemptées. */
+function titresDesToursPlayoffs(nombreQualifies) {
+  // Nombre d'emplacements du tableau : première puissance de 2 supérieure ou égale.
+  let emplacements = 1;
+  while (emplacements < nombreQualifies) {
+    emplacements = emplacements * 2;
+  }
+  let titres = [];
+  // Cas simple : le nombre de qualifiés est déjà une puissance de 2.
+  if (emplacements === nombreQualifies) {
+    // On nomme les tours du dernier au premier.
+    for (let participants = emplacements; participants >= 2; participants = participants / 2) {
+      titres.push(nomDuTourPlayoffs(participants));
+    }
+  } else {
+    // Premier tour avec exemptions : un tour de barrages.
+    titres.push("Barrages");
+    // Puis les tours classiques, du plus grand au plus petit.
+    for (let participants = emplacements / 2; participants >= 2; participants = participants / 2) {
+      titres.push(nomDuTourPlayoffs(participants));
+    }
+  }
+  return titres;
+}
+
+/* Construit un arbre de playoffs (un tableau) pour une liste de qualifiés
+   donnée. Gère un nombre quelconque de qualifiés : si ce nombre n'est pas
+   une puissance de 2, les meilleures têtes de série sont exemptées du
+   premier tour (emplacements vides du tableau, comme dans un tirage
+   classique). nomTableau vaut "haut" ou "bas" en mode deux tableaux. */
+function construireArbrePlayoffs(qualifies, titres, nomTableau) {
+
+  // Nombre d'emplacements du tableau : première puissance de 2 supérieure ou égale.
+  let emplacements = 1;
+  while (emplacements < qualifies.length) {
+    emplacements = emplacements * 2;
+  }
+  // Ordre de tirage standard : chaque paire consécutive forme un match du premier tour.
+  let ordreTirage = calculerOrdreTirage(emplacements);
+
+  // Premier tour : un match par paire existante ; une paire contenant un
+  // emplacement vide (au-delà du nombre de qualifiés) exemptionne la tête de série.
+  let entreesDuTourSuivant = [];
+  for (let i = 0; i < ordreTirage.length; i = i + 2) {
+    let teteA = ordreTirage[i];
+    let teteB = ordreTirage[i + 1];
+    let aExiste = (teteA <= qualifies.length);
+    let bExiste = (teteB <= qualifies.length);
+    // Les deux têtes de série existent : vrai match de premier tour.
+    if (aExiste && bExiste) {
+      let match = creerMatch(qualifies[teteA - 1].indice, qualifies[teteB - 1].indice, { type: "playoff", indiceTour: 0, tableau: nomTableau });
+      // S'il n'y a qu'un seul tour (finale directe), pas de numéro.
+      if (titres.length === 1) {
+        match.libelle = titres[0] + " : " + tournoi.joueurs[qualifies[teteA - 1].indice] + " vs " + tournoi.joueurs[qualifies[teteB - 1].indice];
+      } else {
+        match.libelle = titres[0] + " " + (i / 2 + 1) + " : " + tournoi.joueurs[qualifies[teteA - 1].indice] + " vs " + tournoi.joueurs[qualifies[teteB - 1].indice];
+      }
+      entreesDuTourSuivant.push({ type: "match", identifiant: match.identifiant });
+    } else if (aExiste || bExiste) {
+      // Un seul existe : il est exempté et entre directement au tour suivant.
+      let teteExemptee = aExiste ? teteA : teteB;
+      entreesDuTourSuivant.push({ type: "seed", indice: qualifies[teteExemptee - 1].indice });
+    }
+  }
+
+  let indiceTour = 1;
+  // Tours suivants jusqu'à la finale : on apparie les entrées deux par deux.
+  while (entreesDuTourSuivant.length > 1) {
+    let entreesActuelles = entreesDuTourSuivant;
+    entreesDuTourSuivant = [];
+    for (let i = 0; i + 1 < entreesActuelles.length; i = i + 2) {
+      let entreeA = entreesActuelles[i];
+      let entreeB = entreesActuelles[i + 1];
+      let nouveau = creerMatch(null, null, { type: "playoff", indiceTour: indiceTour, tableau: nomTableau });
+      // La finale n'a pas de numéro, les autres tours oui.
+      if (indiceTour === titres.length - 1) {
+        nouveau.libelle = titres[indiceTour];
+      } else {
+        nouveau.libelle = titres[indiceTour] + " " + (i / 2 + 1);
+      }
+      // Chaque entrée alimente le match : tête de série directe ou vainqueur d'un match.
+      for (let entree of [entreeA, entreeB]) {
+        let cote = (entree === entreeA) ? "A" : "B";
+        // Tête de série exemptée : on place directement le joueur.
+        if (entree.type === "seed") {
+          nouveau[(cote === "A") ? "joueurA" : "joueurB"] = entree.indice;
+        } else {
+          // Vainqueur d'un match précédent : on relie automatiquement les matchs.
+          let matchPrecedent = trouverMatch(entree.identifiant);
+          matchPrecedent.cibleGagnant = { identifiant: nouveau.identifiant, cote: cote };
+        }
+      }
+      entreesDuTourSuivant.push({ type: "match", identifiant: nouveau.identifiant });
+    }
+    // Les perdants des deux matchs précédents (demi-finales) disputent la 3e place.
+    // RÈGLE : ce match n'existe que dans le tableau des meilleurs joueurs
+    // ("haut") ; le tableau des moins bons joueurs n'en a jamais.
+    if (nomTableau === "haut" && tournoi.matchTroisiemePlace && entreesActuelles.length === 2
+        && entreesActuelles[0].type === "match" && entreesActuelles[1].type === "match") {
+      let matchTroisieme = creerMatch(null, null, { type: "playoff", indiceTour: indiceTour, troisiemePlace: true, tableau: nomTableau });
+      matchTroisieme.libelle = "Match pour la 3e place";
+      let matchA = trouverMatch(entreesActuelles[0].identifiant);
+      let matchB = trouverMatch(entreesActuelles[1].identifiant);
+      matchA.ciblePerdant = { identifiant: matchTroisieme.identifiant, cote: "A" };
+      matchB.ciblePerdant = { identifiant: matchTroisieme.identifiant, cote: "B" };
+    }
+    indiceTour++;
+  }
+}
+
+/* Construit l'arbre (ou les deux arbres) des playoffs à partir du classement
+   général. En mode « deux tableaux », l'effectif est coupé en deux moitiés
+   (la moitié supérieure reçoit le joueur en plus si l'effectif est impair)
+   et chaque moitié reçoit son propre arbre avec ses propres qualifiés. */
+function demarrerPlayoffs() {
+  // Playoffs déjà générés : reconstruire l'arbre dupliquerait les matchs
+  // (deux finales par tableau, joueurs en double). On ne régénère donc que
+  // si aucun résultat de playoffs n'a été saisi, après purge des anciens
+  // matchs ; sinon on ignore la demande.
+  if (tournoi.playoffs && tournoi.playoffs.cree) {
+    let resultatsJoues = tournoi.matchs.some(function (m) {
+      return m.contexte.type === "playoff" && m.resultat !== null;
+    });
+    if (resultatsJoues) {
+      journaliser("Playoffs déjà générés avec des résultats : régénération ignorée.");
+      return;
+    }
+    tournoi.matchs = tournoi.matchs.filter(function (m) {
+      return m.contexte.type !== "playoff";
+    });
+  }
+  let indices = tournoi.joueurs.map(function (n, i) { return i; });
+  let classementGeneral = calculerClassement(indices);
+  tournoi.playoffs = { cree: true, titres: [], titresBas: [], seedsHaut: [], seedsBas: [] };
+
+  // Mode deux tableaux : un arbre pour les mieux classés, un pour les autres.
+  if (tournoi.deuxTableaux) {
+    // La moitié supérieure reçoit le joueur supplémentaire (effectif impair).
+    let tailleMoitieHaute = Math.ceil(tournoi.joueurs.length / 2);
+    let moitieHaute = classementGeneral.slice(0, tailleMoitieHaute);
+    let moitieBasse = classementGeneral.slice(tailleMoitieHaute);
+    // On ne garde que le nombre de qualifiés choisi pour chaque moitié.
+    let qualifiesHaut = moitieHaute.slice(0, tournoi.nbQualifies);
+    let qualifiesBas = moitieBasse.slice(0, tournoi.nbQualifiesBas);
+    // Titres des tours propres à chaque tableau.
+    tournoi.playoffs.titres = titresDesToursPlayoffs(qualifiesHaut.length);
+    tournoi.playoffs.titresBas = titresDesToursPlayoffs(qualifiesBas.length);
+    // Ordre des têtes de série de chaque tableau (sert au classement final).
+    for (let ligne of qualifiesHaut) {
+      tournoi.playoffs.seedsHaut.push(ligne.indice);
+    }
+    for (let ligne of qualifiesBas) {
+      tournoi.playoffs.seedsBas.push(ligne.indice);
+    }
+    // Construction des deux arbres.
+    construireArbrePlayoffs(qualifiesHaut, tournoi.playoffs.titres, "haut");
+    construireArbrePlayoffs(qualifiesBas, tournoi.playoffs.titresBas, "bas");
+    journaliser("Playoffs générés en deux tableaux : " + qualifiesHaut.length + " qualifié(s) dans le tableau des mieux classés, " + qualifiesBas.length + " dans celui des moins bien classés.");
+  } else {
+    // Mode classique : un seul tableau avec le nombre de qualifiés choisi.
+    let qualifies = classementGeneral.slice(0, tournoi.nbQualifies);
+    tournoi.playoffs.titres = titresDesToursPlayoffs(tournoi.nbQualifies);
+    // Ordre des têtes de série (sert au classement final).
+    for (let ligne of qualifies) {
+      tournoi.playoffs.seedsHaut.push(ligne.indice);
+    }
+    construireArbrePlayoffs(qualifies, tournoi.playoffs.titres, "haut");
+    journaliser("Arbre des playoffs généré avec " + tournoi.nbQualifies + " qualifié(s).");
+  }
+  tournoi.phase = "playoffs";
+  sauvegarderTournoi();
+}
+
+/* Place un joueur dans un créneau (A ou B) d'un match de playoffs,
+   en réinitialisant la suite de l'arbre si le participant change. */
+function definirCreneau(cible, indiceJoueur) {
+  let matchCible = trouverMatch(cible.identifiant);
+  let cle = (cible.cote === "A") ? "joueurA" : "joueurB";
+  // Si le participant du créneau change, il faut annuler le résultat en aval.
+  if (matchCible[cle] !== indiceJoueur) {
+    if (matchCible.resultat !== null) {
+      effacerResultatEnCascade(matchCible);
+    }
+    matchCible[cle] = indiceJoueur;
+  }
+}
+
+/* Efface le résultat d'un match de playoffs et propage l'annulation
+   dans toute la suite de l'arbre (gagnants et perdants en aval). */
+function effacerResultatEnCascade(match) {
+  match.resultat = null;
+  match.pointsA = null;
+  match.pointsB = null;
+  // On efface aussi les créneaux alimentés par ce match.
+  if (match.cibleGagnant) {
+    definirCreneau(match.cibleGagnant, null);
+  }
+  if (match.ciblePerdant) {
+    definirCreneau(match.ciblePerdant, null);
+  }
+}
+
+/* Après un résultat de playoff, envoie gagnant (et perdant) au tour suivant. */
+function propagerResultatPlayoff(match) {
+  let gagnant = null;
+  let perdant = null;
+  // On détermine gagnant et perdant selon le résultat déclaré.
+  if (match.resultat === "A") {
+    gagnant = match.joueurA;
+    perdant = match.joueurB;
+  } else if (match.resultat === "B") {
+    gagnant = match.joueurB;
+    perdant = match.joueurA;
+  }
+  if (match.cibleGagnant) {
+    definirCreneau(match.cibleGagnant, gagnant);
+  }
+  if (match.ciblePerdant) {
+    definirCreneau(match.ciblePerdant, perdant);
+  }
+}
+
+/* Affiche l'onglet "Playoffs" (arbre(s), match pour la 3e place du tableau
+   des mieux classés et bannière(s) de champion). Le classement final complet
+   est affiché dans l'onglet « Classement final ». */
+function afficherPlayoffs() {
+  let zone = dom["zone-playoffs"];
+  zone.textContent = "";
+
+  // Cas où les playoffs n'ont pas encore été générés.
+  if (!tournoi.playoffs || !tournoi.playoffs.cree) {
+    let message = creerElement("div", "carte");
+    message.appendChild(creerElement("h2", null, "Playoffs à venir"));
+    // Le texte d'aide dépend du mode choisi (un ou deux tableaux).
+    if (tournoi.deuxTableaux) {
+      message.appendChild(creerElement("p", null, "Terminez la phase de groupes, puis cliquez sur « Générer les playoffs » dans l'onglet précédent. Les " + tournoi.nbQualifies + " premiers de la moitié supérieure et les " + tournoi.nbQualifiesBas + " premiers de la moitié inférieure seront qualifiés."));
+    } else {
+      message.appendChild(creerElement("p", null, "Terminez la phase de groupes, puis cliquez sur « Générer les playoffs » dans l'onglet précédent. Les " + tournoi.nbQualifies + " premiers du classement général seront qualifiés."));
+    }
+    zone.appendChild(message);
+    return;
+  }
+
+  // Affichage de l'arbre unique, ou des deux arbres l'un sous l'autre.
+  if (tournoi.deuxTableaux) {
+    afficherArbrePlayoffs("haut", tournoi.playoffs.titres, "Tableau des mieux classés", "remporte le tableau des mieux classés");
+    afficherArbrePlayoffs("bas", tournoi.playoffs.titresBas, "Tableau des moins bien classés", "remporte le tableau des moins bien classés");
+  } else {
+    afficherArbrePlayoffs("haut", tournoi.playoffs.titres, null, "remporte le tournoi");
+  }
+
+  // Rappel de l'endroit où consulter le classement final du tournoi.
+  let renvoi = creerElement("p", null, "Le classement final complet du tournoi est affiché dans l'onglet « Classement final ».");
+  renvoi.style.marginTop = "1.2rem";
+  zone.appendChild(renvoi);
+}
+
+/* Affiche un arbre de playoffs : bannière de champion (si la finale est
+   jouée), colonnes des tours et colonne du match pour la 3e place.
+   titreSection et texteChampion servent en mode deux tableaux. */
+function afficherArbrePlayoffs(nomTableau, titres, titreSection, texteChampion) {
+  let zone = dom["zone-playoffs"];
+
+  // Titre de section (mode deux tableaux uniquement).
+  if (titreSection) {
+    zone.appendChild(creerElement("h2", "titre-tableau-playoffs", titreSection));
+  }
+
+  // Recherche de la finale (dernier tour de l'arbre).
+  let finale = null;
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type === "playoff" && !match.contexte.troisiemePlace
+        && (match.contexte.tableau || "haut") === nomTableau
+        && match.contexte.indiceTour === titres.length - 1) {
+      finale = match;
+    }
+  }
+  // Si la finale est jouée, on affiche la bannière du champion.
+  if (finale && finale.resultat) {
+    let nomChampion = (finale.resultat === "A") ? tournoi.joueurs[finale.joueurA] : tournoi.joueurs[finale.joueurB];
+    let banniere = creerElement("div", "banniere-champion", "🏆 " + nomChampion + " " + texteChampion + " !");
+    zone.appendChild(banniere);
+  }
+
+  // Une colonne par tour de l'arbre.
+  let arbre = creerElement("div", "arbre-playoffs");
+  for (let t = 0; t < titres.length; t++) {
+    let colonne = creerElement("div", "colonne-tour");
+    colonne.appendChild(creerElement("h3", null, titres[t]));
+    let liste = creerElement("div", "liste-matchs");
+    // On ajoute tous les matchs du tour courant (du tableau concerné).
+    for (let match of tournoi.matchs) {
+      if (match.contexte.type === "playoff" && !match.contexte.troisiemePlace
+          && (match.contexte.tableau || "haut") === nomTableau
+          && match.contexte.indiceTour === t) {
+        liste.appendChild(creerLigneMatch(match));
+      }
+    }
+    colonne.appendChild(liste);
+    arbre.appendChild(colonne);
+  }
+
+  // Colonne dédiée au match pour la 3e place de ce tableau, s'il existe.
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type === "playoff" && match.contexte.troisiemePlace
+        && (match.contexte.tableau || "haut") === nomTableau) {
+      let colonne = creerElement("div", "colonne-tour");
+      colonne.appendChild(creerElement("h3", null, "3e place"));
+      let liste = creerElement("div", "liste-matchs");
+      liste.appendChild(creerLigneMatch(match));
+      colonne.appendChild(liste);
+      arbre.appendChild(colonne);
+    }
+  }
+  zone.appendChild(arbre);
+}
+
+/* Calcule le classement final de tous les joueurs à partir des résultats
+   des playoffs. Renvoie une liste { indice, rang, info } triée du premier
+   au dernier, ou null si les matchs décisifs ne sont pas tous joués.
+   Les joueurs battus au même tour partagent le même rang (ex æquo). */
+function calculerClassementFinal() {
+  let resultats = [];
+  // Liste des tableaux à traiter (un seul, ou les deux en mode deux tableaux).
+  let nomsTableaux = tournoi.deuxTableaux ? ["haut", "bas"] : ["haut"];
+  let nbDejaClasses = 0;
+  // RÈGLE DE CLASSEMENT : on classe les tableaux l'un après l'autre, en
+  // numérotant à la suite. Ainsi, TOUS les joueurs du tableau des meilleurs
+  // (y compris ceux éliminés tôt) obtiennent un rang strictement inférieur à
+  // celui de n'importe quel joueur du tableau des moins bons, quel que soit
+  // leur parcours respectif.
+  for (let nomTableau of nomsTableaux) {
+    let titres = (nomTableau === "haut") ? tournoi.playoffs.titres : tournoi.playoffs.titresBas;
+    let entrees = classeJoueursDunTableau(nomTableau, titres, nbDejaClasses);
+    // Un seul tableau non terminé suffit à rendre le classement indisponible.
+    if (!entrees) {
+      return null;
+    }
+    // On cumule les joueurs classés de ce tableau.
+    for (let entree of entrees) {
+      resultats.push(entree);
+    }
+    nbDejaClasses = nbDejaClasses + entrees.length;
+  }
+  // Les joueurs non qualifiés ferment la marche, dans l'ordre du classement général.
+  let indices = tournoi.joueurs.map(function (n, i) { return i; });
+  let classementGeneral = calculerClassement(indices);
+  for (let ligne of classementGeneral) {
+    // Déjà classé via les playoffs (joueur qualifié) : on passe.
+    if (resultats.some(function (r) { return r.indice === ligne.indice; })) {
+      continue;
+    }
+    resultats.push({ indice: ligne.indice, rang: nbDejaClasses + 1, info: "Non qualifié" });
+    nbDejaClasses++;
+  }
+  return resultats;
+}
+
+/* Classe les joueurs d'un seul tableau de playoffs. Renvoie une liste
+   { indice, rang, info }, ou null si la finale (ou le match pour la 3e
+   place) de ce tableau n'est pas jouée. decalageRang sert en mode deux
+   tableaux pour numéroter le second tableau à la suite du premier.
+   Seul le tableau "haut" peut posséder un match pour la 3e place : dans le
+   tableau "bas", les deux demi-finalistes battus sont ex æquo. */
+function classeJoueursDunTableau(nomTableau, titres, decalageRang) {
+  // Matchs du tableau principal de ce tableau (hors match pour la 3e place).
+  let matchsTableau = [];
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type === "playoff" && !match.contexte.troisiemePlace
+        && (match.contexte.tableau || "haut") === nomTableau) {
+      matchsTableau.push(match);
+    }
+  }
+  // La finale est le match du dernier tour de ce tableau.
+  let finale = null;
+  for (let match of matchsTableau) {
+    if (match.contexte.indiceTour === titres.length - 1) {
+      finale = match;
+    }
+  }
+  // Finale absente ou non jouée : le classement final n'est pas disponible.
+  if (!finale || !finale.resultat) {
+    return null;
+  }
+  // Têtes de série du tableau (ordre des qualifiés), pour trier les ex æquo.
+  let seeds = ((nomTableau === "haut") ? tournoi.playoffs.seedsHaut : tournoi.playoffs.seedsBas) || [];
+
+  let entrees = [];
+  // Vainqueur de la finale : rang 1.
+  let indiceChampion = (finale.resultat === "A") ? finale.joueurA : finale.joueurB;
+  let libelleChampion = (nomTableau === "bas") ? "Champion du tableau bas" : "Champion";
+  entrees.push({ indice: indiceChampion, rang: decalageRang + 1, info: libelleChampion });
+  // Battu en finale : rang 2.
+  let indiceFinaliste = (finale.resultat === "A") ? finale.joueurB : finale.joueurA;
+  let libelleFinaliste = (nomTableau === "bas") ? "Finaliste du tableau bas" : "Finaliste";
+  entrees.push({ indice: indiceFinaliste, rang: decalageRang + 2, info: libelleFinaliste });
+  let nbDejaClasses = 2;
+
+  // Match pour la 3e place de ce tableau, s'il existe.
+  let matchTroisieme = null;
+  for (let match of tournoi.matchs) {
+    if (match.contexte.type === "playoff" && match.contexte.troisiemePlace
+        && (match.contexte.tableau || "haut") === nomTableau) {
+      matchTroisieme = match;
+    }
+  }
+  // S'il existe, il doit être joué pour établir le classement final.
+  if (matchTroisieme) {
+    // Non joué : classement final indisponible.
+    if (!matchTroisieme.resultat) {
+      return null;
+    }
+    // Vainqueur du match pour la 3e place : rang 3.
+    entrees.push({ indice: (matchTroisieme.resultat === "A") ? matchTroisieme.joueurA : matchTroisieme.joueurB, rang: decalageRang + 3, info: "3e" });
+    // Battu au match pour la 3e place : rang 4.
+    entrees.push({ indice: (matchTroisieme.resultat === "A") ? matchTroisieme.joueurB : matchTroisieme.joueurA, rang: decalageRang + 4, info: "4e" });
+    nbDejaClasses = 4;
+  }
+
+  // Les autres qualifiés sont classés par tour d'élimination (le plus tardif
+  // en premier) : tous les joueurs battus au même tour partagent le même rang.
+  let groupesParTour = {};
+  for (let match of matchsTableau) {
+    // Un match sans résultat n'élimine personne.
+    if (!match.resultat) {
+      continue;
+    }
+    let perdant = (match.resultat === "A") ? match.joueurB : match.joueurA;
+    // Les perdants déjà classés (finaliste, 3e et 4e place) sont ignorés.
+    let dejaClasse = (perdant === indiceChampion || perdant === indiceFinaliste);
+    if (matchTroisieme && (perdant === matchTroisieme.joueurA || perdant === matchTroisieme.joueurB)) {
+      dejaClasse = true;
+    }
+    if (dejaClasse) {
+      continue;
+    }
+    // On regroupe le perdant avec les joueurs battus au même tour.
+    let tour = match.contexte.indiceTour;
+    if (!groupesParTour[tour]) {
+      groupesParTour[tour] = [];
+    }
+    groupesParTour[tour].push(perdant);
+  }
+  // On parcourt les tours du plus tardif au plus tôt (meilleurs rangs d'abord).
+  let tours = Object.keys(groupesParTour).map(Number).sort(function (a, b) { return b - a; });
+  for (let tour of tours) {
+    let groupe = groupesParTour[tour];
+    // Rang commun à tout le groupe (classement sportif avec ex æquo).
+    // On ajoute decalageRang pour que le second tableau soit numéroté
+    // à la suite du premier (règle : les joueurs du tableau des meilleurs
+    // sont toujours classés avant ceux du tableau des moins bons).
+    let rang = decalageRang + nbDejaClasses + 1;
+    // À l'intérieur du groupe, on affiche les joueurs par tête de série croissante.
+    groupe.sort(function (a, b) { return seeds.indexOf(a) - seeds.indexOf(b); });
+    for (let indiceJoueur of groupe) {
+      entrees.push({ indice: indiceJoueur, rang: rang, info: "Éliminé en " + titres[tour] });
+    }
+    nbDejaClasses = nbDejaClasses + groupe.length;
+  }
+  return entrees;
+}
+
+/* Affiche l'onglet « Classement final » : le classement complet de tous
+   les joueurs une fois les playoffs terminés (égalités ex æquo marquées),
+   avec à titre indicatif les statistiques de la phase de groupes. */
+function afficherClassementFinal() {
+  let zone = dom["zone-classement-final"];
+  zone.textContent = "";
+  let carte = creerElement("div", "carte classement-final");
+  carte.appendChild(creerElement("h2", null, "Classement final du tournoi"));
+  let resultats = calculerClassementFinal();
+  // Matchs décisifs non terminés : on explique quand le classement apparaîtra.
+  if (!resultats) {
+    carte.appendChild(creerElement("p", null, "Le classement final complet sera affiché ici dès que la finale et le(s) match(s) pour la 3e place seront joués."));
+    zone.appendChild(carte);
+    return;
+  }
+  // Un rang partagé par plusieurs joueurs est marqué « ex æquo ».
+  let occurrencesParRang = {};
+  for (let entree of resultats) {
+    occurrencesParRang[entree.rang] = (occurrencesParRang[entree.rang] || 0) + 1;
+  }
+  // Statistiques indicatives de la phase de groupes, recueillies une seule fois.
+  let statsParJoueur = {};
+  let stats = calculerClassement(tournoi.joueurs.map(function (n, i) { return i; }));
+  for (let ligne of stats) {
+    statsParJoueur[ligne.indice] = ligne;
+  }
+  // Mention explicite du caractère indicatif de ces statistiques.
+  carte.appendChild(creerElement("p", null, "À titre indicatif : matchs joués, matchs gagnés et points marqués sur la phase de groupes uniquement."));
+  // Tableau HTML : rang, joueur, parcours dans les playoffs, statistiques.
+  let conteneur = creerElement("div", "conteneur-tableau");
+  let tableau = creerElement("table", "tableau-classement");
+  let entete = tableau.createTHead().insertRow();
+  // En-têtes du classement final (les 3 dernières colonnes sont indicatives).
+  for (let texte of ["Rang", "Joueur", "Parcours", "Matchs joués", "Matchs gagnés", "Points marqués"]) {
+    entete.appendChild(creerElement("th", null, texte));
+  }
+  let corps = tableau.createTBody();
+  // Une ligne par joueur, du premier au dernier.
+  for (let entree of resultats) {
+    let ligne = corps.insertRow();
+    // Le champion (rang 1) est mis en évidence.
+    if (entree.rang === 1) {
+      ligne.className = "qualifie";
+    }
+    // Rang, avec mention ex æquo si plusieurs joueurs le partagent.
+    let texteRang = String(entree.rang);
+    if (occurrencesParRang[entree.rang] > 1) {
+      texteRang = texteRang + " ex æquo";
+    }
+    // Statistiques indicatives du joueur (phase de groupes).
+    let statistiques = statsParJoueur[entree.indice];
+    ligne.appendChild(creerElement("td", null, texteRang));
+    ligne.appendChild(creerElement("td", "colonne-nom", tournoi.joueurs[entree.indice]));
+    ligne.appendChild(creerElement("td", null, entree.info));
+    ligne.appendChild(creerElement("td", null, String(statistiques.joues)));
+    ligne.appendChild(creerElement("td", null, String(statistiques.victoires)));
+    ligne.appendChild(creerElement("td", null, String(statistiques.marques)));
+  }
+  conteneur.appendChild(tableau);
+  carte.appendChild(conteneur);
+  zone.appendChild(carte);
+}
+
+/* ====================================================================
+   11. SAISIE DES RÉSULTATS (interactions cliquables)
+   ==================================================================== */
+
+/* Déclare le vainqueur d'un match (clic sur le nom d'un joueur).
+   Un second clic sur le même joueur annule le résultat. */
+function choisirVainqueur(idMatch, cote) {
+  let match = trouverMatch(idMatch);
+  if (!match) {
+    return;
+  }
+  // Nouveau résultat identique à l'actuel : on annule (comportement "toggle").
+  if (match.resultat === cote) {
+    match.resultat = null;
+    journaliser("Résultat annulé pour le match " + idMatch + ".");
+  } else {
+    match.resultat = cote;
+    journaliser("Victoire de " + tournoi.joueurs[(cote === "A") ? match.joueurA : match.joueurB] + " sur le match " + idMatch + ".");
+  }
+  // En playoffs, le résultat déclenche le passage automatique au tour suivant.
+  if (match.contexte.type === "playoff") {
+    propagerResultatPlayoff(match);
+  }
+  sauvegarderTournoi();
+  afficherPhaseDeGroupesOuPlayoffs();
+}
+
+/* Déclare un match nul (bouton "Nul"), ou annule le nul si déjà déclaré. */
+function declarerNul(idMatch) {
+  let match = trouverMatch(idMatch);
+  if (!match) {
+    return;
+  }
+  // Un nul déjà actif est annulé par un second clic.
+  if (match.resultat === "N") {
+    match.resultat = null;
+  } else {
+    match.resultat = "N";
+  }
+  sauvegarderTournoi();
+  afficherPhaseDeGroupesOuPlayoffs();
+}
+
+/* Enregistre les points marqués saisis dans un champ numérique.
+   Si aucun vainqueur n'a été désigné manuellement, le résultat est
+   déduit automatiquement du score (score supérieur = victoire). */
+function changerPoints(idMatch, clePoints, valeurTexte) {
+  let match = trouverMatch(idMatch);
+  if (!match) {
+    return;
+  }
+  let valeur = null;
+  // On convertit le texte saisi en nombre (vide ou invalide = pas de score).
+  if (valeurTexte !== "") {
+    let nombre = parseInt(valeurTexte, 10);
+    if (!isNaN(nombre) && nombre >= 0) {
+      valeur = nombre;
+    }
+  }
+  match[clePoints] = valeur;
+  // Déduction automatique du résultat si l'utilisateur n'a rien déclaré.
+  if (match.contexte.type !== "playoff") {
+    if (match.resultat === null && match.pointsA !== null && match.pointsB !== null) {
+      // Score différent : victoire du meilleur score ; égalité : match nul.
+      if (match.pointsA > match.pointsB) {
+        match.resultat = "A";
+      } else if (match.pointsB > match.pointsA) {
+        match.resultat = "B";
+      } else {
+        match.resultat = "N";
+      }
+    }
+  } else if (match.resultat === null && match.pointsA !== null && match.pointsB !== null && match.pointsA !== match.pointsB) {
+    // En playoffs, un nul est impossible : seule une différence de score décide.
+    match.resultat = (match.pointsA > match.pointsB) ? "A" : "B";
+    propagerResultatPlayoff(match);
+  }
+  journaliser("Points mis à jour sur le match " + idMatch + " : " + match.pointsA + " – " + match.pointsB + ".");
+  sauvegarderTournoi();
+  // On rafraîchit les classements sans redessiner les champs de saisie.
+  rafraichirClassements();
+}
+
+/* Redessine l'onglet actif (groupes ou playoffs). */
+function afficherPhaseDeGroupesOuPlayoffs() {
+  // Selon l'onglet visible, on redessine la bonne vue.
+  if (!dom["onglet-groupes"].hidden) {
+    afficherPhaseDeGroupes();
+  } else if (!dom["onglet-playoffs"].hidden) {
+    afficherPlayoffs();
+  } else {
+    afficherClassementFinal();
+  }
+}
+
+/* ====================================================================
+   12. GESTION DES ÉVÉNEMENTS (délégation centralisée)
+   ==================================================================== */
+
+/* Gère tous les clics de l'application grâce aux attributs data-action. */
+function gererClicGlobal(evenement) {
+  let cible = evenement.target.closest("[data-action]");
+  // Aucun élément cliquable identifiable : on ignore le clic.
+  if (!cible) {
+    return;
+  }
+  let action = cible.dataset.action;
+  // On exécute l'action correspondant à l'attribut data-action.
+  if (action === "choisir-vainqueur") {
+    choisirVainqueur(cible.dataset.idMatch, cible.dataset.cote);
+  } else if (action === "declarer-nul") {
+    declarerNul(cible.dataset.idMatch);
+  } else if (action === "ronde-suivante") {
+    genererRondeSwiss();
+    sauvegarderTournoi();
+    afficherPhaseDeGroupes();
+  } else if (action === "passer-playoffs") {
+    demarrerPlayoffs();
+    afficherOnglet("playoffs");
+  } else if (action === "afficher-onglet") {
+    afficherOnglet(cible.dataset.onglet);
+  } else if (action === "nouveau-tournoi") {
+    reinitialiserApplication();
+  }
+}
+
+/* Gère la saisie des points dans les champs numériques. */
+function gererSaisiePoints(evenement) {
+  let champ = evenement.target;
+  // Seuls les champs de points déclenchent ce traitement.
+  if (champ.matches && champ.matches("input[data-points]")) {
+    changerPoints(champ.dataset.idMatch, champ.dataset.points, champ.value);
+  }
+}
+
+/* ====================================================================
+   13. FORMULAIRE DE CONFIGURATION
+   ==================================================================== */
+
+/* Remplit la liste déroulante du nombre de joueurs (6 à 24). */
+function remplirSelectNombreJoueurs() {
+  let select = dom["select-nombre-joueurs"];
+  // Une option par nombre de joueurs possible.
+  for (let n = 6; n <= 24; n++) {
+    let option = document.createElement("option");
+    option.value = String(n);
+    option.textContent = n + " joueurs";
+    if (n === 8) {
+      option.selected = true;
+    }
+    select.appendChild(option);
+  }
+}
+
+/* Remplit la liste des tailles de pool cibles (3 à 6 joueurs). */
+function remplirSelectTaillePools() {
+  let select = dom["select-taille-pools"];
+  // Une option par taille de pool possible.
+  for (let n = 3; n <= 6; n++) {
+    let option = document.createElement("option");
+    option.value = String(n);
+    option.textContent = n + " joueurs par pool";
+    if (n === parametres.tailleCiblePoolsParDefaut) {
+      option.selected = true;
+    }
+    select.appendChild(option);
+  }
+}
+
+/* Remplit la liste des nombres de rondes de swiss (3 à 7). */
+function remplirSelectRondesSwiss() {
+  let select = dom["select-rondes-swiss"];
+  // Une option par nombre de rondes possible.
+  for (let n = 3; n <= 7; n++) {
+    let option = document.createElement("option");
+    option.value = String(n);
+    option.textContent = n + " rondes";
+    if (n === parametres.nbRondesSwissParDefaut) {
+      option.selected = true;
+    }
+    select.appendChild(option);
+  }
+}
+
+/* Remplit un sélecteur de qualifiés avec les formats proposés
+   (2 / 4 / 8 qualifiés, ou tous les joueurs de la moitié concernée). */
+function remplirOptionsQualifies(select) {
+  // Formats classiques de playoffs : finale, demi-finales, quarts.
+  for (let n of [2, 4, 8]) {
+    let option = document.createElement("option");
+    option.value = String(n);
+    option.textContent = n + " qualifié(s)";
+    if (n === parametres.nbQualifiesParDefaut) {
+      option.selected = true;
+    }
+    select.appendChild(option);
+  }
+  // Option spéciale : qualifier l'intégralité des joueurs (ou de la moitié).
+  // Le tableau des playoffs gère alors automatiquement les exemptions
+  // nécessaires si le nombre de participants n'est pas une puissance de 2.
+  let optionTous = document.createElement("option");
+  optionTous.value = "tous";
+  optionTous.textContent = "Tous les joueurs";
+  select.appendChild(optionTous);
+}
+
+/* Remplit les listes du barème et du nombre de qualifiés. */
+function remplirSelectBaremeEtQualifies() {
+  let selectBareme = dom["select-bareme"];
+  // Une option par barème défini dans la section PARAMÈTRES.
+  for (let cle in baremes) {
+    let option = document.createElement("option");
+    option.value = cle;
+    option.textContent = baremes[cle].libelle;
+    selectBareme.appendChild(option);
+  }
+  // Sélecteur principal : tableau unique ou moitié supérieure en mode deux tableaux.
+  remplirOptionsQualifies(dom["select-nb-qualifies"]);
+  // Sélecteur secondaire : moitié inférieure en mode deux tableaux.
+  remplirOptionsQualifies(dom["select-nb-qualifies-bas"]);
+}
+
+/* Préremplit la zone de noms avec des noms génériques. */
+function remplirZoneNoms(nombreJoueurs) {
+  let lignes = [];
+  // Un nom générique par joueur attendu.
+  for (let i = 1; i <= nombreJoueurs; i++) {
+    lignes.push("Joueur " + i);
+  }
+  dom["zone-noms-joueurs"].value = lignes.join("\n");
+}
+
+/* Lit les noms saisis dans la zone de texte (une ligne = un joueur). */
+function lireNomsJoueurs() {
+  let lignes = dom["zone-noms-joueurs"].value.split("\n");
+  let noms = [];
+  // On nettoie chaque ligne et on ignore les lignes vides.
+  for (let ligne of lignes) {
+    let nom = ligne.trim();
+    if (nom !== "") {
+      noms.push(nom);
+    }
+  }
+  return noms;
+}
+
+/* Affiche un message d'erreur (ou le masque si message vide). */
+function afficherErreurConfiguration(message) {
+  dom["message-erreur-configuration"].textContent = message;
+  dom["message-erreur-configuration"].hidden = (message === "");
+}
+
+/* Crée le tournoi à partir du formulaire de configuration. */
+function lancerNouveauTournoi(evenement) {
+  evenement.preventDefault();
+  afficherErreurConfiguration("");
+
+  let noms = lireNomsJoueurs();
+  let mode = dom["radio-mode-swiss"].checked ? "swiss" : "pools";
+
+  // Validations : nombre de joueurs et unicité des noms.
+  if (noms.length < 6 || noms.length > 24) {
+    afficherErreurConfiguration("Il faut entre 6 et 24 noms de joueurs (un par ligne).");
+    return;
+  }
+  let vus = new Set();
+  // Les noms doivent être uniques (comparaison sans casse).
+  for (let nom of noms) {
+    if (vus.has(nom.toLowerCase())) {
+      afficherErreurConfiguration("Chaque joueur doit avoir un nom différent : « " + nom + " » est répété.");
+      return;
+    }
+    vus.add(nom.toLowerCase());
+  }
+  // Structure des playoffs : un seul tableau, ou deux (mieux / moins bien classés).
+  let deuxTableaux = dom["radio-structure-double"].checked;
+  let choixQualifies = dom["select-nb-qualifies"].value;
+  // Validation : le nombre de qualifiés fixes doit rester inférieur au nombre de joueurs.
+  if (choixQualifies !== "tous" && parseInt(choixQualifies, 10) >= noms.length) {
+    afficherErreurConfiguration("Le nombre de qualifiés doit être inférieur au nombre de joueurs.");
+    return;
+  }
+  // Si l'option « tous » est choisie, chaque joueur entre dans les playoffs.
+  let nbQualifies = (choixQualifies === "tous") ? noms.length : parseInt(choixQualifies, 10);
+
+  // Nombre de qualifiés du second tableau (mode deux tableaux seulement).
+  let nbQualifiesBas = 0;
+  // En mode deux tableaux, l'effectif est coupé en deux moitiés : la moitié
+  // supérieure reçoit le joueur supplémentaire si l'effectif est impair.
+  if (deuxTableaux) {
+    let tailleMoitieHaute = Math.ceil(noms.length / 2);
+    let tailleMoitieBasse = noms.length - tailleMoitieHaute;
+    // Nombre de qualifiés du tableau des mieux classés.
+    let nbHaut = (choixQualifies === "tous") ? tailleMoitieHaute : parseInt(choixQualifies, 10);
+    // Un tableau ne peut pas qualifier plus de joueurs que sa moitié.
+    if (nbHaut > tailleMoitieHaute) {
+      afficherErreurConfiguration("Le tableau des mieux classés ne peut qualifier au maximum que " + tailleMoitieHaute + " joueur(s) sur " + noms.length + ".");
+      return;
+    }
+    // Nombre de qualifiés du tableau des moins bien classés.
+    let choixBas = dom["select-nb-qualifies-bas"].value;
+    let nbBas = (choixBas === "tous") ? tailleMoitieBasse : parseInt(choixBas, 10);
+    // Un tableau ne peut pas qualifier plus de joueurs que sa moitié.
+    if (nbBas > tailleMoitieBasse) {
+      afficherErreurConfiguration("Le tableau des moins bien classés ne peut qualifier au maximum que " + tailleMoitieBasse + " joueur(s) sur " + noms.length + ".");
+      return;
+    }
+    nbQualifies = nbHaut;
+    nbQualifiesBas = nbBas;
+  }
+
+  // Construction de l'objet tournoi.
+  tournoi = {
+    mode: mode,
+    bareme: dom["select-bareme"].value,
+    joueurs: noms,
+    tailleCiblePools: parseInt(dom["select-taille-pools"].value, 10),
+    nbRondesSwiss: parseInt(dom["select-rondes-swiss"].value, 10),
+    nbQualifies: nbQualifies,
+    deuxTableaux: deuxTableaux,
+    nbQualifiesBas: nbQualifiesBas,
+    matchTroisiemePlace: dom["case-troisieme-place"].checked,
+    pools: [],
+    rondesSwiss: [],
+    matchs: [],
+    phase: "groupes",
+    playoffs: { cree: false, titres: [] }
+  };
+
+  // Selon le mode, on répartit les pools ou on lance la ronde 1 de swiss.
+  if (mode === "pools") {
+    repartirJoueursEnPools();
+    creerMatchsDesPools();
+  } else {
+    genererRondeSwiss();
+  }
+
+  sauvegarderTournoi();
+  afficherEcran("competition");
+  journaliser("Nouveau tournoi créé : " + noms.length + " joueurs, mode " + mode + ".");
+}
+
+/* ====================================================================
+   14. INITIALISATION
+   ==================================================================== */
+
+/* Applique les paramètres (titre de l'application) au HTML. */
+function appliquerParametresDansLeDom() {
+  dom["titre-application"].textContent = parametres.nomApplication;
+}
+
+/* Associe les écouteurs d'événements (une seule fois au démarrage). */
+function ajouterEcouteurs() {
+  // Délégation globale des clics (résultats, onglets, boutons).
+  document.addEventListener("click", gererClicGlobal);
+  // Délégation de la saisie des points.
+  document.addEventListener("input", gererSaisiePoints);
+  // Soumission du formulaire de configuration.
+  dom["formulaire-configuration"].addEventListener("submit", lancerNouveauTournoi);
+  // Changement du nombre de joueurs : on régénère les noms génériques.
+  dom["select-nombre-joueurs"].addEventListener("change", function () {
+    remplirZoneNoms(parseInt(dom["select-nombre-joueurs"].value, 10));
+  });
+  // Changement de mode (pools / swiss) : on affiche les bonnes options.
+  dom["radio-mode-pools"].addEventListener("change", function () {
+    dom["option-pools"].hidden = false;
+    dom["option-swiss"].hidden = true;
+  });
+  dom["radio-mode-swiss"].addEventListener("change", function () {
+    dom["option-pools"].hidden = true;
+    dom["option-swiss"].hidden = false;
+  });
+  // Changement de structure des playoffs (un ou deux tableaux) : on affiche
+  // le sélecteur de la seconde moitié et on adapte les libellés.
+  dom["radio-structure-unique"].addEventListener("change", function () {
+    dom["option-qualifies-bas"].hidden = true;
+    dom["label-nb-qualifies"].textContent = "Joueurs qualifiés pour les playoffs";
+  });
+  dom["radio-structure-double"].addEventListener("change", function () {
+    dom["option-qualifies-bas"].hidden = false;
+    dom["label-nb-qualifies"].textContent = "Qualifiés du tableau des mieux classés";
+  });
+}
+
+/* Point d'entrée de l'application. */
+function initialiserApplication() {
+  recupererElementsDom();
+  appliquerParametresDansLeDom();
+  remplirSelectNombreJoueurs();
+  remplirSelectTaillePools();
+  remplirSelectRondesSwiss();
+  remplirSelectBaremeEtQualifies();
+  remplirZoneNoms(8);
+  ajouterEcouteurs();
+
+  // S'il existe une sauvegarde, on reprend le tournoi en cours.
+  let tournoiSauvegarde = chargerTournoiSauvegarde();
+  if (tournoiSauvegarde && tournoiSauvegarde.joueurs && tournoiSauvegarde.matchs) {
+    tournoi = tournoiSauvegarde;
+    afficherEcran("competition");
+    journaliser("Tournoi précédent restauré depuis la sauvegarde locale.");
+  } else {
+    afficherEcran("configuration");
+  }
+  journaliser("Application initialisée. Prête à organiser un tournoi !");
+}
+
+// Lancement de l'application une fois le document entièrement chargé.
+document.addEventListener("DOMContentLoaded", initialiserApplication);
+</script>
+</body>
+</html>
