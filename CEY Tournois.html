@@ -1722,6 +1722,45 @@ function afficherArbrePlayoffs(nomTableau, titres, titreSection, texteChampion) 
   zone.appendChild(arbre);
 }
 
+/* Calcule, pour chaque joueur, les statistiques sur la totalité des matchs
+   du tournoi (phase de groupes ET playoffs) : matchs joués, victoires et
+   points marqués. Renvoie un objet indexé par indice de joueur. */
+function calculerStatsTousMatchs() {
+  let statsParJoueur = {};
+  for (let i = 0; i < tournoi.joueurs.length; i++) {
+    statsParJoueur[i] = { joues: 0, victoires: 0, marques: 0 };
+  }
+  // Parcours de tous les matchs, playoffs compris.
+  for (let match of tournoi.matchs) {
+    // Cas d'une exemption (adversaire virtuel) : victoire automatique.
+    if (match.joueurB === -1) {
+      let stats = statsParJoueur[match.joueurA];
+      stats.joues++;
+      stats.victoires++;
+      continue;
+    }
+    if (match.resultat === null) {
+      continue; // match non joué : ignoré
+    }
+    let statsA = statsParJoueur[match.joueurA];
+    let statsB = statsParJoueur[match.joueurB];
+    statsA.joues++;
+    statsB.joues++;
+    if (match.pointsA !== null) {
+      statsA.marques += match.pointsA;
+    }
+    if (match.pointsB !== null) {
+      statsB.marques += match.pointsB;
+    }
+    if (match.resultat === "A") {
+      statsA.victoires++;
+    } else if (match.resultat === "B") {
+      statsB.victoires++;
+    }
+  }
+  return statsParJoueur;
+}
+
 /* Calcule le classement final de tous les joueurs à partir des résultats
    des playoffs. Renvoie une liste { indice, rang, info } triée du premier
    au dernier, ou null si les matchs décisifs ne sont pas tous joués.
@@ -1887,20 +1926,15 @@ function afficherClassementFinal() {
   for (let entree of resultats) {
     occurrencesParRang[entree.rang] = (occurrencesParRang[entree.rang] || 0) + 1;
   }
-  // Statistiques indicatives de la phase de groupes, recueillies une seule fois.
-  let statsParJoueur = {};
-  let stats = calculerClassement(tournoi.joueurs.map(function (n, i) { return i; }));
-  for (let ligne of stats) {
-    statsParJoueur[ligne.indice] = ligne;
-  }
-  // Mention explicite du caractère indicatif de ces statistiques.
-  carte.appendChild(creerElement("p", null, "À titre indicatif : matchs joués, matchs gagnés et points marqués sur la phase de groupes uniquement."));
+  // Statistiques sur la totalité des matchs joués (phase de groupes et playoffs).
+  let statsParJoueur = calculerStatsTousMatchs();
+  carte.appendChild(creerElement("p", null, "Statistiques sur la totalité des matchs joués : phase de groupes et playoffs."));
   // Tableau HTML : rang, joueur, parcours dans les playoffs, statistiques.
   let conteneur = creerElement("div", "conteneur-tableau");
   let tableau = creerElement("table", "tableau-classement");
   let entete = tableau.createTHead().insertRow();
-  // En-têtes du classement final (les 3 dernières colonnes sont indicatives).
-  for (let texte of ["Rang", "Joueur", "Parcours", "Matchs joués", "Matchs gagnés", "Points marqués"]) {
+  // En-têtes du classement final.
+  for (let texte of ["Rang", "Joueur", "Matchs joués", "Matchs gagnés", "Points marqués"]) {
     entete.appendChild(creerElement("th", null, texte));
   }
   let corps = tableau.createTBody();
@@ -1916,11 +1950,10 @@ function afficherClassementFinal() {
     if (occurrencesParRang[entree.rang] > 1) {
       texteRang = texteRang + " ex æquo";
     }
-    // Statistiques indicatives du joueur (phase de groupes).
+    // Statistiques du joueur sur tous les matchs du tournoi.
     let statistiques = statsParJoueur[entree.indice];
     ligne.appendChild(creerElement("td", null, texteRang));
     ligne.appendChild(creerElement("td", "colonne-nom", tournoi.joueurs[entree.indice]));
-    ligne.appendChild(creerElement("td", null, entree.info));
     ligne.appendChild(creerElement("td", null, String(statistiques.joues)));
     ligne.appendChild(creerElement("td", null, String(statistiques.victoires)));
     ligne.appendChild(creerElement("td", null, String(statistiques.marques)));
