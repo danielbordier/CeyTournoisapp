@@ -2040,6 +2040,8 @@ function changerPoints(idMatch, clePoints, valeurTexte) {
   if (!match) {
     return;
   }
+  // État de la phase avant la saisie, pour détecter le passage à « complète ».
+  let phaseTermineeAvant = phaseDeGroupesTerminee();
   let valeur = null;
   // On convertit le texte saisi en nombre (vide ou invalide = pas de score).
   if (valeurTexte !== "") {
@@ -2077,8 +2079,15 @@ function changerPoints(idMatch, clePoints, valeurTexte) {
   }
   journaliser("Points mis à jour sur le match " + idMatch + " : " + match.pointsA + " – " + match.pointsB + ".");
   sauvegarderTournoi();
-  // On rafraîchit les classements sans redessiner les champs de saisie.
-  rafraichirClassements();
+  if (!phaseTermineeAvant && phaseDeGroupesTerminee()) {
+    // Ce score vient de compléter la phase : on redessine la vue pour faire
+    // apparaître le bouton de génération (ronde suivante ou playoffs).
+    afficherPhaseDeGroupesOuPlayoffs();
+  } else {
+    // Sinon, on rafraîchit seulement les classements, sans redessiner les
+    // champs de saisie (pour ne pas interrompre la frappe en cours).
+    rafraichirClassements();
+  }
 }
 
 /* Retire l'encadré vert du vainqueur sur la carte du match, sans redessiner
