@@ -606,9 +606,6 @@ function creerElement(balise, classe, texte) {
 /* État complet du tournoi en cours (null tant qu'aucun tournoi). */
 let tournoi = null;
 
-/* Références vers les zones de classement à rafraîchir sans tout redessiner. */
-let referencesClassement = [];
-
 /* Affiche un message en console, préfixé, pour faciliter le débogage. */
 function journaliser(message) {
   console.log("[CEY Tournois] " + message);
@@ -1295,17 +1292,14 @@ function creerLigneMatch(match) {
 function afficherPools() {
   let conteneur = dom["conteneur-pools"];
   conteneur.textContent = "";
-  referencesClassement = [];
   let grille = creerElement("div", "grille-pools");
   // Une carte par pool.
   for (let p = 0; p < tournoi.pools.length; p++) {
     let carte = creerElement("div", "carte");
     carte.appendChild(creerElement("h3", null, "Pool " + (p + 1)));
     let indices = tournoi.pools[p];
-    // Zone de classement (rafraîchie séparément pour ne pas perturber la saisie).
     let zoneClassement = creerElement("div");
     zoneClassement.appendChild(creerTableauClassement(calculerClassement(indices), false));
-    referencesClassement.push({ element: zoneClassement, indices: indices });
     carte.appendChild(zoneClassement);
     // Liste des matchs du pool.
     let titre = creerElement("h3", null, "Matchs");
@@ -1328,7 +1322,6 @@ function afficherPools() {
 function afficherSwiss() {
   let conteneurRondes = dom["conteneur-rondes-swiss"];
   conteneurRondes.textContent = "";
-  referencesClassement = [];
 
   // Carte du classement général (utilisé pour les appariements et les qualifications).
   let carteClassement = creerElement("div", "carte");
@@ -1336,7 +1329,6 @@ function afficherSwiss() {
   let indices = tournoi.joueurs.map(function (n, i) { return i; });
   let zoneClassement = creerElement("div");
   zoneClassement.appendChild(creerTableauClassement(calculerClassement(indices), true));
-  referencesClassement.push({ element: zoneClassement, indices: indices });
   carteClassement.appendChild(zoneClassement);
   conteneurRondes.appendChild(carteClassement);
 
@@ -1377,18 +1369,6 @@ function afficherPhaseDeGroupes() {
     afficherSwiss();
   }
   afficherIndicateurEquilibre();
-}
-
-/* Rafraîchit uniquement les tableaux de classement (sans toucher aux
-   champs de saisie, pour ne pas interrompre l'utilisateur). */
-function rafraichirClassements() {
-  // Chaque zone enregistrée est redessinée avec les stats à jour.
-  for (let reference of referencesClassement) {
-    reference.element.textContent = "";
-    reference.element.appendChild(creerTableauClassement(calculerClassement(reference.indices), reference.indices.length === tournoi.joueurs.length));
-  }
-  afficherIndicateurEquilibre();
-  dom["bouton-passers-playoffs"].disabled = !(phaseDeGroupesTerminee() && toutesLesRondesSwissGenerees());
 }
 
 /* ====================================================================
@@ -2055,8 +2035,6 @@ function changerPoints(idMatch, clePoints, valeurTexte) {
   if (!match) {
     return;
   }
-  // État de la phase avant la saisie, pour détecter le passage à « complète ».
-  let phaseTermineeAvant = phaseDeGroupesTerminee();
   let valeur = null;
   // On convertit le texte saisi en nombre (vide ou invalide = pas de score).
   if (valeurTexte !== "") {
@@ -2092,16 +2070,24 @@ function changerPoints(idMatch, clePoints, valeurTexte) {
     journaliser("Vainqueur désélectionné sur le match " + idMatch + " : score incohérent (" + match.pointsA + " – " + match.pointsB + ").");
     retirerMarquageVictoire(idMatch);
   }
+  // État du champ de saisie en cours, pour lui rendre le focus après le
+  // redessin de la vue (afin de pouvoir continuer à taper le score).
+  let champActif = document.activeElement;
+  let saisieEnCours = (champActif && champActif.matches && champActif.matches("input[data-points]"))
+    ? { idMatch: champActif.dataset.idMatch, cote: champActif.dataset.points }
+    : null;
   journaliser("Points mis à jour sur le match " + idMatch + " : " + match.pointsA + " – " + match.pointsB + ".");
   sauvegarderTournoi();
-  if (!phaseTermineeAvant && phaseDeGroupesTerminee()) {
-    // Ce score vient de compléter la phase : on redessine la vue pour faire
-    // apparaître le bouton de génération (ronde suivante ou playoffs).
-    afficherPhaseDeGroupesOuPlayoffs();
-  } else {
-    // Sinon, on rafraîchit seulement les classements, sans redessiner les
-    // champs de saisie (pour ne pas interrompre la frappe en cours).
-    rafraichirClassements();
+  // Chaque mise à jour du score redessine la vue : classements, encadré du
+  // vainqueur, bouton "Nul" et boutons de génération (ronde suivante ou
+  // playoffs) affichent immédiatement le nouvel état.
+  afficherPhaseDeGroupesOuPlayoffs();
+  // Rendu du focus au champ en cours de saisie, dans la vue redessinée.
+  if (saisieEnCours) {
+    let nouveauChamp = document.querySelector('input[data-id-match="' + saisieEnCours.idMatch + '"][data-points="' + saisieEnCours.cote + '"]');
+    if (nouveauChamp) {
+      nouveauChamp.focus();
+    }
   }
 }
 
