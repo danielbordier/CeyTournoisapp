@@ -751,6 +751,15 @@ function phaseDeGroupesTerminee() {
   return true;
 }
 
+/* Indique si toutes les rondes de swiss prévues ont été générées.
+   En mode pools, il n'y a pas de rondes : la condition est toujours vraie. */
+function toutesLesRondesSwissGenerees() {
+  if (tournoi.mode !== "swiss") {
+    return true;
+  }
+  return tournoi.rondesSwiss.length >= tournoi.nbRondesSwiss;
+}
+
 /* ====================================================================
    7. CRÉATION DU TOURNOI (pools et appariements swiss)
    ==================================================================== */
@@ -1358,7 +1367,7 @@ function afficherSwiss() {
 
 /* Rafraîchit tout l'onglet "Phase de groupes". */
 function afficherPhaseDeGroupes() {
-  dom["bouton-passers-playoffs"].disabled = !phaseDeGroupesTerminee();
+  dom["bouton-passers-playoffs"].disabled = !(phaseDeGroupesTerminee() && toutesLesRondesSwissGenerees());
   // On n'affiche que le bloc correspondant au mode du tournoi.
   if (tournoi.mode === "pools") {
     dom["conteneur-rondes-swiss"].textContent = "";
@@ -1379,7 +1388,7 @@ function rafraichirClassements() {
     reference.element.appendChild(creerTableauClassement(calculerClassement(reference.indices), reference.indices.length === tournoi.joueurs.length));
   }
   afficherIndicateurEquilibre();
-  dom["bouton-passers-playoffs"].disabled = !phaseDeGroupesTerminee();
+  dom["bouton-passers-playoffs"].disabled = !(phaseDeGroupesTerminee() && toutesLesRondesSwissGenerees());
 }
 
 /* ====================================================================
@@ -1540,6 +1549,12 @@ function construireArbrePlayoffs(qualifies, titres, nomTableau) {
    (la moitié supérieure reçoit le joueur en plus si l'effectif est impair)
    et chaque moitié reçoit son propre arbre avec ses propres qualifiés. */
 function demarrerPlayoffs() {
+  // Les playoffs ne peuvent être générés qu'une fois la phase de groupes
+  // terminée : toutes les rondes de swiss générées et tous les scores saisis.
+  if (!phaseDeGroupesTerminee() || !toutesLesRondesSwissGenerees()) {
+    journaliser("Génération des playoffs impossible : la phase de groupes n'est pas terminée (rondes de swiss ou scores manquants).");
+    return;
+  }
   // Playoffs déjà générés : reconstruire l'arbre dupliquerait les matchs
   // (deux finales par tableau, joueurs en double). On ne régénère donc que
   // si aucun résultat de playoffs n'a été saisi, après purge des anciens
