@@ -739,9 +739,12 @@ function trouverMatch(identifiant) {
 
 /* Indique si tous les matchs de la phase de groupes ont un résultat. */
 function phaseDeGroupesTerminee() {
-  // On parcourt tous les matchs hors playoffs.
+  // On parcourt tous les matchs hors playoffs. Chaque match doit avoir son
+  // score enregistré ; seules les exemptions (sans adversaire, donc sans
+  // score) en sont dispensées.
   for (let match of tournoi.matchs) {
-    if (match.contexte.type !== "playoff" && match.resultat === null) {
+    if (match.contexte.type !== "playoff" && match.joueurB !== -1
+        && (match.pointsA === null || match.pointsB === null)) {
       return false;
     }
   }
@@ -2063,10 +2066,28 @@ function changerPoints(idMatch, clePoints, valeurTexte) {
     match.resultat = (match.pointsA > match.pointsB) ? "A" : "B";
     propagerResultatPlayoff(match);
   }
+  // Un vainqueur déclaré manuellement mais contredit par le score (score du
+  // vainqueur inférieur à celui du perdant) est désélectionné.
+  if (match.pointsA !== null && match.pointsB !== null
+      && ((match.resultat === "A" && match.pointsB > match.pointsA)
+          || (match.resultat === "B" && match.pointsA > match.pointsB))) {
+    match.resultat = null;
+    journaliser("Vainqueur désélectionné sur le match " + idMatch + " : score incohérent (" + match.pointsA + " – " + match.pointsB + ").");
+    retirerMarquageVictoire(idMatch);
+  }
   journaliser("Points mis à jour sur le match " + idMatch + " : " + match.pointsA + " – " + match.pointsB + ".");
   sauvegarderTournoi();
   // On rafraîchit les classements sans redessiner les champs de saisie.
   rafraichirClassements();
+}
+
+/* Retire l'encadré vert du vainqueur sur la carte du match, sans redessiner
+   la vue entière (pour ne pas perturber la saisie des points en cours). */
+function retirerMarquageVictoire(idMatch) {
+  let boutons = document.querySelectorAll('button[data-id-match="' + idMatch + '"][data-action="choisir-vainqueur"]');
+  for (let bouton of boutons) {
+    bouton.classList.remove("victoire");
+  }
 }
 
 /* Redessine l'onglet actif (groupes ou playoffs). */
